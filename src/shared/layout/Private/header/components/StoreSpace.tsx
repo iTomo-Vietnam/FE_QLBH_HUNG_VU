@@ -69,7 +69,7 @@ export const StoreSpace: React.FC = () => {
             style={CSS.container}
           >
             <div className="flex justify-between items-center h-8 text-[#333]">
-              <span className="font-medium">Chuyển cửa hàng</span>
+              <span className="font-medium">Chuyển hàng</span>
               <button
                 className="h-8 w-8 p-[6px] bg-slate-100 rounded text-gray-400 hover:text-gray-500"
                 onClick={() => setShowStores(false)}
@@ -88,7 +88,9 @@ export const StoreSpace: React.FC = () => {
                   }}
                 >
                   <div className="flex items-center justify-center h-6 w-6">
-                    {currentStore?.id === store.id && <CheckIcon className="text-gray-500 h-4 w-4" />}
+                    {currentStore?.id === store.id && (
+                      <CheckIcon className="text-gray-500 h-4 w-4" />
+                    )}
                   </div>
                   <div className="rounded-full flex gap-2 h-7 w-7 justify-center items-center overflow-hidden">
                     <StoreImage image={getMainFile(store.image)} size={28} shape="circle" />

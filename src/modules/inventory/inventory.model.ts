@@ -20,7 +20,7 @@ export const inventoryTransactionRefTypeMap: Record<InventoryTransactionRefType,
   [InventoryTransactionRefType.SALE]: "Bán hàng",
   [InventoryTransactionRefType.PURCHASE_RETURN]: "Trả hàng nhà cung cấp",
   [InventoryTransactionRefType.SALE_RETURN]: "Khách trả hàng",
-  [InventoryTransactionRefType.TRANSFER]: "Chuyển cửa hàng",
+  [InventoryTransactionRefType.TRANSFER]: "Chuyển hàng",
   [InventoryTransactionRefType.ADJUST]: "Điều chỉnh tồn kho",
   [InventoryTransactionRefType.INTERNAL_EXPORT]: "Xuất nội bộ",
 };

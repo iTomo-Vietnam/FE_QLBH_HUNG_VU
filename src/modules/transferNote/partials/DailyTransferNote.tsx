@@ -15,6 +15,7 @@ import { TransferNoteAddUpdateModal } from "../components";
 import { useTransferNoteHandlers } from "../handlers";
 import { SortOrder } from "@/shared/constants";
 import { formatDateTimeDDMMYYYY, formatMoney } from "@/shared/utils";
+import dayjs from "dayjs";
 
 interface Props {
   onClickReferenceCode?: (record: TransferNote) => void;
@@ -54,6 +55,8 @@ export const DailyTransferNote: React.FC<Props> = ({ onClickReferenceCode, onCha
         reload,
         sortBy,
         sortOrder,
+        startAt: dayjs().format("YYYY-MM-DD"),
+        endAt: dayjs().format("YYYY-MM-DD"),
         ...filter,
       },
       () => {
@@ -106,15 +109,23 @@ export const DailyTransferNote: React.FC<Props> = ({ onClickReferenceCode, onCha
             </colgroup>
             <thead className="sticky top-0 z-10 bg-slate-100 text-left text-slate-600">
               <tr className="text-xs">
-                <th className="border-b px-2 py-2 text-center text-xs uppercase font-semibold">STT</th>
-                <th className="border-b px-2 py-2 text-center text-xs uppercase font-semibold">Giờ</th>
-                <th className="border-b px-2 py-2 text-xs uppercase font-semibold">Số phiếu đối soát</th>
+                <th className="border-b px-2 py-2 text-center text-xs uppercase font-semibold">
+                  STT
+                </th>
+                <th className="border-b px-2 py-2 text-center text-xs uppercase font-semibold">
+                  Giờ
+                </th>
+                <th className="border-b px-2 py-2 text-xs uppercase font-semibold">
+                  Số phiếu đối soát
+                </th>
                 <th className="border-b px-2 py-2 text-xs uppercase font-semibold">STK nhận</th>
                 <th className="border-b px-2 py-2 text-xs uppercase font-semibold">Ghi chú</th>
                 <th className="border-b px-2 py-2 text-center text-xs uppercase font-semibold">
                   Trạng thái
                 </th>
-                <th className="border-b px-2 py-2 text-right text-xs uppercase font-semibold">Thống kê</th>
+                <th className="border-b px-2 py-2 text-right text-xs uppercase font-semibold">
+                  Thống kê
+                </th>
                 <th className="border-b px-2 py-2 text-xs uppercase font-semibold">Người tạo</th>
                 <th className="border-b px-2 py-2" />
               </tr>
