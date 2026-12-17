@@ -1,24 +1,26 @@
+import type { FilterItem } from "@/shared/interfaces/api";
+import { AttributeType } from "@/modules/attribute/attribute.enum";
 import React, { useState } from "react";
-import { Button } from "antd";
-import { BanknotesIcon } from "@heroicons/react/24/outline";
+import { Button, Modal, Select, Table } from "antd";
 import { ButtonFilter } from "@/shared/components/filters";
 import { DateRangeFilter, Panel, SearchInput } from "@/shared/components";
 import { usePageState } from "@/shared/hooks/usePageState";
 import { useNotificationDetailNavigation } from "@/shared/hooks/useNotificationDetailNavigation";
-import { checkSelection } from "@/shared/utils/common.util";
+import { formatMoney } from "@/shared/utils/number.util";
+import { CustomizeColumnButton } from "@/shared/components";
 import { SortOrder } from "@/shared/constants/enum";
 import { IncomeExpense, IncomeExpenseType } from "./incomeExpense.model";
 import { useIncomeExpenseStore } from "./incomeExpense.store";
 import { useIncomeExpenseHandlers } from "./incomeExpense.handlers";
 import { filterUses, rangerItems, sortItems } from "./filterItem";
 import {
-  Filter,
   IncomeExpenseAddUpdateModal,
   IncomeExpenseDetailModal,
   IncomeExpenseTable,
 } from "./components";
 
 export const IncomeExpensePage: React.FC = () => {
+  const [summaryOpen, setSummaryOpen] = useState(false);
   const [filterType, setFilterType] = useState<IncomeExpenseType | undefined>();
   const [categoryId, setCategoryId] = useState<string | undefined>();
   const [openType, setOpenType] = useState<IncomeExpenseType>(IncomeExpenseType.INCOME);
@@ -95,19 +97,15 @@ export const IncomeExpensePage: React.FC = () => {
 
   return (
     <div className="flex h-full w-full gap-3">
-      <div className="flex w-[336px] h-full flex-col">
-        <Filter
-          summary={store.summary}
-          filterItems={store.filterItems}
-          filterType={filterType}
-          categoryId={categoryId}
-          setCategoryId={handleCategoryChange}
-          setFilterType={handleFilterTypeChange}
-        />
-      </div>
-      <div className="flex h-full w-[calc(100%-348px)] flex-col gap-3">
-        <div className="flex gap-3 justify-between items-center">
-          <SearchInput value={keyword} onSearch={pageAction.handleSearch} maxWidth={300} />
+      <div className="flex h-full min-w-0 flex-1 flex-col gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-2">
+            <SearchInput value={keyword} onSearch={pageAction.handleSearch} maxWidth={300} />
+            <Button onClick={() => setSummaryOpen(true)}>
+              <span className="text-blue-600">Tổng thu {formatMoney(store.summary?.totalIncome ?? 0)}</span>
+              <span className="text-red-600">Tổng chi {formatMoney(store.summary?.totalExpense ?? 0)}</span>
+            </Button>
+          </div>
           <div className="flex items-center gap-3">
             <DateRangeFilter
               startDate={startAt}
@@ -124,7 +122,22 @@ export const IncomeExpensePage: React.FC = () => {
               onRangerChange={pageAction.handleRangerChange}
               filterUses={filterUses}
               onClearFilter={handleResetFilters}
+              enumFilters={[{
+                label: "Loại phiếu",
+                items: [{ key: IncomeExpenseType.INCOME, label: "Phiếu thu" }, { key: IncomeExpenseType.EXPENSE, label: "Phiếu chi" }],
+                value: filterType,
+                onChange: (value?: string) => handleFilterTypeChange?.(value),
+              }]}
+              filterContent={
+                <div className="p-4">
+                  <label htmlFor="income-expense-category" className="mb-2 block font-medium">Danh mục</label>
+                  <Select id="income-expense-category" value={categoryId} allowClear showSearch optionFilterProp="label"
+                    className="w-full" placeholder="Chọn danh mục" onChange={handleCategoryChange}
+                    options={store.filterItems.map(item => ({ value: item.id, label: item.name }))} />
+                </div>
+              }
             />
+            <CustomizeColumnButton tableKey="income-expense-table" />
             {handleOpenAdd && (
               <div className="flex items-center gap-2">
                 <Button
@@ -154,14 +167,7 @@ export const IncomeExpensePage: React.FC = () => {
               pagination={store.pagination}
               setPage={setPage}
               setSize={setSize}
-              onEdit={handleOpenUpdate}
-              onDelete={handleDelete}
               onViewDetail={handleOpenDetail}
-              onRow={(record: any) => ({
-                onClick: () => {
-                  if (!checkSelection()) handleOpenDetail(record);
-                },
-              })}
             />
           </Panel>
         </div>
@@ -176,11 +182,21 @@ export const IncomeExpensePage: React.FC = () => {
           onEdit={store.update}
           onClose={() => pageAction.handleClose(false)}
         />
+        <Modal title="Thống kê thu chi" open={summaryOpen} onCancel={() => setSummaryOpen(false)} footer={null}>
+          <Table<FilterItem> rowKey={(item) => `${item.type}:${item.id}`} size="small" pagination={false}
+            dataSource={store.filterItems}
+            columns={[
+              { title: "Danh mục", dataIndex: "name" },
+              { title: "Loại", render: (_value, item) => item.type === AttributeType.INCOME_CATEGORY ? "Thu" : "Chi" },
+              { title: "Số tiền", dataIndex: "value", align: "right", render: (value: number) => formatMoney(value) },
+            ]} />
+        </Modal>
         <IncomeExpenseDetailModal
           open={openDetail}
           data={rowData}
           onClose={pageAction.handleClose}
           onOpenUpdate={handleOpenUpdate}
+          onDelete={handleDelete}
         />
       </div>
     </div>

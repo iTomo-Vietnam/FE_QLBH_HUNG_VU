@@ -23,15 +23,7 @@ export const TransferNoteTable: React.FC<Props> = ({ onViewDetail, ...rest }) =>
         dataIndex: "referenceCode",
         key: "referenceCode",
         width: 170,
-        render: (value: string, record: TransferNote) => (
-          <button
-            type="button"
-            className="font-mono text-left text-primary hover:underline"
-            onClick={() => onViewDetail?.(record)}
-          >
-            {value}
-          </button>
-        ),
+        render: (value: string) => value,
       },
       {
         title: "STK nhận",
@@ -74,11 +66,11 @@ export const TransferNoteTable: React.FC<Props> = ({ onViewDetail, ...rest }) =>
         render: (_: unknown, record: TransferNote) => record.creatorSnapshot?.name || "—",
       },
     ],
-    [onViewDetail],
+    [],
   );
 
   return (
-    <TableColumnConfig
+    <TableColumnConfig onViewDetail={onViewDetail}
       columns={columns}
       itemName="ghi chú chuyển khoản"
       tableKey="transfer-note-table"

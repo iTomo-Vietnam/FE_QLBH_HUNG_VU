@@ -1,7 +1,8 @@
+import { CustomizeColumnButton } from "@/shared/components/table";
 import React, { useState } from "react";
 import { App, Button, Dropdown } from "antd";
 import { AddButton, Panel, SearchInput } from "@/shared/components";
-import { PanelFilter } from "@/shared/components/filters";
+import { ButtonFilter } from "@/shared/components/filters";
 import { ExcelButton, ExcelEntityType } from "@/modules/excel";
 import { formatQuantity } from "@/shared/utils/number.util";
 import {
@@ -85,31 +86,6 @@ const SupplierPage: React.FC = () => {
 
   return (
     <div className="flex h-full w-full gap-3" aria-label="Nhà cung cấp">
-      <PanelFilter
-        filterActive={filterActive}
-        sortItems={sortItems}
-        sortValue={{ sortBy, sortOrder }}
-        onSortChange={pageAction.handleSortChange}
-        filterUses={filterUses}
-        onClearFilter={partnerFilter.reset}
-        rangerValue={pageState.ranger}
-        rangerItems={rangerItems}
-        onRangerChange={pageAction.handleRangerChange}
-        enumFilters={[
-          {
-            label: "Phân loại",
-            items: partnerClassificationOptions,
-            value: organizationKey,
-            multiple: false,
-            onChange: (values) => {
-              const value = values[0];
-              partnerFilter.setOrganization(
-                value === "organization" ? true : value === "individual" ? false : undefined,
-              );
-            },
-          },
-        ]}
-      />
       <div className="flex min-w-0 flex-1 flex-col gap-3">
         <div className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-3">
@@ -170,6 +146,32 @@ const SupplierPage: React.FC = () => {
                 </Button>
               </Dropdown>
             )}
+            <ButtonFilter
+              filterActive={filterActive}
+              sortItems={sortItems}
+              sortValue={{ sortBy, sortOrder }}
+              onSortChange={pageAction.handleSortChange}
+              filterUses={filterUses}
+              onClearFilter={partnerFilter.reset}
+              rangerValue={pageState.ranger}
+              rangerItems={rangerItems}
+              onRangerChange={pageAction.handleRangerChange}
+              enumFilters={[
+                {
+                  label: "Phân loại",
+                  items: partnerClassificationOptions,
+                  value: organizationKey,
+                  multiple: false,
+                  onChange: (values: string[]) => {
+                    const value = values[0];
+                    partnerFilter.setOrganization(
+                      value === "organization" ? true : value === "individual" ? false : undefined,
+                    );
+                  },
+                },
+              ]}
+            />
+            <CustomizeColumnButton tableKey="supplier-table" />
             <AddButton onOpenAdd={handlers.handleOpenAdd} />
           </div>
         </div>
@@ -180,9 +182,7 @@ const SupplierPage: React.FC = () => {
             pagination={pagination}
             setPage={setPage}
             setSize={setSize}
-            onEdit={handlers.handleOpenEdit}
             onViewDetail={handlers.handleOpenDetail}
-            onDelete={handlers.handleDelete}
             rowSelection={{
               type: "checkbox",
               selectedRowKeys: selectedSupplierIds,
@@ -203,6 +203,7 @@ const SupplierPage: React.FC = () => {
         onClose={() => pageAction.handleClose(false)}
       />
       <PartnerDetailModal
+        onDelete={handlers.handleDelete}
         open={openDetail}
         data={rowData}
         onClose={pageAction.handleClose}

@@ -59,6 +59,7 @@ export interface OrderLine extends Entity {
   costPriceAtTime: number;
   product?: any;
   unit?: any;
+  discountAmount?: number;
   taxRate?: number;
   taxAmount?: number;
   grossAmount?: number;
@@ -97,6 +98,7 @@ export interface Order extends StoreEntity {
   discountValue: number | null;
 
   // TODO ===== Tax =====
+  vatMode?: "order" | "line";
   taxType: DiscountType;
   taxValue: number | null;
 

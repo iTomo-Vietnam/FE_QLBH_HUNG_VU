@@ -4,6 +4,8 @@ import { RootState } from "@/shared/stores";
 import {
   setCollapsed,
   setDrawerOpen,
+  setDrawerOpenKey,
+  clearDrawerOpenKey,
   setCustomTitle,
   setFilter,
   setHorizontal,
@@ -26,6 +28,7 @@ export const useGlobalData = () => {
     horizontal,
     collapsed,
     drawerOpen,
+    drawerOpenKey,
     format,
     info,
     isMobile,
@@ -94,6 +97,14 @@ export const useGlobalData = () => {
     },
     [dispatch],
   );
+  const handleSetDrawerOpenKey = useCallback(
+    (key: string) => dispatch(setDrawerOpenKey(key)),
+    [dispatch],
+  );
+  const handleClearDrawerOpenKey = useCallback(
+    (key: string) => dispatch(clearDrawerOpenKey(key)),
+    [dispatch],
+  );
   const handleSetThemeMode = useCallback(
     (mode: ThemeMode) => {
       dispatch(setThemeMode(mode));
@@ -158,6 +169,7 @@ export const useGlobalData = () => {
     horizontal,
     collapsed,
     drawerOpen,
+    drawerOpenKey,
     format,
     info,
     isMobile,
@@ -178,6 +190,8 @@ export const useGlobalData = () => {
     handleSetCollapsed,
     handleSetThemeMode,
     handleSetDrawerOpen,
+    handleSetDrawerOpenKey,
+    handleClearDrawerOpenKey,
     handleSetCurrentStore,
     handleClearState,
   };

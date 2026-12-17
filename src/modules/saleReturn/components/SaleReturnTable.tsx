@@ -39,7 +39,6 @@ export const SaleReturnTable: React.FC<Props> = ({
       refundedAmount: summaryData?.totalRefundedAmount || 0,
       amountToRefund: summaryData?.totalAmountToRefund || 0,
       amountToCollect: summaryData?.totalAmountToCollect || 0,
-      actualShippingFee: summaryData?.totalActualShippingFee || 0,
 
       isSummary: true,
     };
@@ -55,21 +54,7 @@ export const SaleReturnTable: React.FC<Props> = ({
         width: 100,
         fixed: "left",
         className: "font-mono",
-        render: (record) =>
-          record.isSummary ? (
-            <span className="font-semibold">{record.code}</span>
-          ) : (
-            <button
-              type="button"
-              className="font-mono text-blue-600 hover:underline"
-              onClick={(event) => {
-                event.stopPropagation();
-                onViewDetail?.(record);
-              }}
-            >
-              {record.code}
-            </button>
-          ),
+        render: (record) => record.code,
       },
       {
         title: "Ngày bán",
@@ -169,14 +154,6 @@ export const SaleReturnTable: React.FC<Props> = ({
         render: (value) => formatMoney(value),
       },
       {
-        title: "Phí vận chuyển",
-        dataIndex: "actualShippingFee",
-        key: "actualShippingFee",
-        width: 130,
-        align: "right",
-        render: (value) => formatMoney(value),
-      },
-      {
         title: "Doanh thu",
         key: "settlementAmount",
         width: 150,
@@ -242,7 +219,7 @@ export const SaleReturnTable: React.FC<Props> = ({
         render: (value: OrderStatus) => <SaleReturnStatusTag value={value} />,
       },
     ],
-    [onViewDetail],
+    [],
   );
 
   return (

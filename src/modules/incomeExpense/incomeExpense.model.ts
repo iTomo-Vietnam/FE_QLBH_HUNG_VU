@@ -1,3 +1,4 @@
+import { User } from "@/shared/base/entity";
 ﻿import { Entity, StoreEntity } from "@/shared/base/entity";
 import { ApiRequestQuery } from "@/shared/interfaces/api";
 import { Partner, PartnerSnapshot } from "../partner";
@@ -57,6 +58,20 @@ export interface PaymentRequestLine extends Entity {
   orderId: string | null;
   orderSnapshot: OrderSnapshot | null;
 }
+
+export enum PaymentPartyType {
+  CUSTOMER = "customer",
+  SUPPLIER = "supplier",
+  EMPLOYEE = "employee",
+  OTHER = "other",
+}
+
+export const paymentPartyLabels: Record<PaymentPartyType, string> = {
+  [PaymentPartyType.CUSTOMER]: "Khách hàng",
+  [PaymentPartyType.SUPPLIER]: "Nhà cung cấp",
+  [PaymentPartyType.EMPLOYEE]: "Nhân viên",
+  [PaymentPartyType.OTHER]: "Khác",
+};
 
 export enum IncomeExpenseType {
   INCOME = "INCOME",
@@ -151,7 +166,13 @@ export interface IncomeExpense extends StoreEntity {
   categorySnapshot: AttributeSnapshot | null;
   category: Attribute | null;
 
-  // Đối tác thu chi (Tính công nợ)
+  paymentPartyType: PaymentPartyType;
+  affectsDebt: boolean;
+  paymentEmployeeId: string | null;
+  paymentEmployee?: User | null;
+  payerName: string | null;
+
+  // Đối tác thu chi
   partnerId: string | null;
   partnerSnapshot: PartnerSnapshot | null;
   partner: Partner | null;

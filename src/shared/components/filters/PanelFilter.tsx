@@ -27,13 +27,22 @@ export interface EnumFilterItem {
   count?: number;
 }
 
-export interface EnumFilterConfig {
+interface EnumFilterConfigBase {
   label: string;
   items: EnumFilterItem[];
-  value: string[];
-  onChange: (values: string[]) => void;
-  multiple?: boolean;
 }
+
+export type EnumFilterConfig =
+  | (EnumFilterConfigBase & {
+      value?: string;
+      multiple?: never;
+      onChange: (value?: string) => void;
+    })
+  | (EnumFilterConfigBase & {
+      value: string[];
+      onChange: (values: string[]) => void;
+      multiple?: boolean;
+    });
 
 export interface AddressFilterConfig {
   states: string[];
@@ -106,15 +115,10 @@ export interface PanelFilterProps {
   onClearFilter?: () => void;
 }
 
-export const PanelFilter: React.FC<PanelFilterProps> = ({
-  filterActive,
-
+export const PanelFilterFields: React.FC<PanelFilterProps> = ({
   storeIds,
   availableStores,
   onStoreIdsChange,
-
-  className = "",
-  style,
   status,
   statusItems = [],
   onChangeStatus,
@@ -134,211 +138,231 @@ export const PanelFilter: React.FC<PanelFilterProps> = ({
   filterContent,
   enumFilters = [],
   addressFilter,
-  onClearFilter,
 }) => {
   const filterStore = availableStores?.filter((store) => storeIds?.includes(store.id)) || [];
   return (
-    <aside
-      className={`flex h-full w-64 shrink-0 flex-col overflow-hidden rounded-lg border border-gray-200 bg-white ${className}`}
-      style={style}
-      aria-label="Bộ lọc"
-    >
-      <div className="flex h-11 shrink-0 items-center justify-between border-b border-gray-200 px-4">
-        <div className="flex items-center gap-2 font-semibold text-gray-800">
-          <FunnelIcon className="h-4 w-4" />
-          Bộ lọc
-        </div>
-        {filterActive && onClearFilter && (
-          <button type="button" className="text-xs text-green-700" onClick={onClearFilter}>
-            Đặt lại
-          </button>
-        )}
-      </div>
-      <div className="min-h-0 flex-1 overflow-y-auto">
-        {!!onStoreIdsChange && (
-          <div className="flex flex-col w-full h-fit gap-4 border-b border-gray-100">
-            <div className="flex flex-col w-full gap-2 p-4 pt-2">
-              <span className="font-semibold text-xs uppercase tracking-wide text-gray-500">
-                Cửa hàng
-              </span>
-              <GenericFilter<Store>
-                data={filterStore}
-                selectComponent={
-                  <StoreUncontrolledMultipleSelect
-                    value={storeIds}
-                    options={availableStores}
-                    prefix={<MagnifyingGlassIcon className="h-4" />}
-                    suffixIcon={null}
-                    placeholder="Tìm kiếm cửa hàng..."
-                    onChange={onStoreIdsChange}
-                  />
-                }
-                renderItem={(item) => (
-                  <div className="flex items-center gap-1 w-[calc(100%-36px)] py-1">
-                    <StoreImage image={getMainFile(item.logo)} size={28} />
-                    <div className="flex min-w-0 flex-col w-[calc(100%-36px)]">
-                      <span className="truncate leading-4">{item.name}</span>
-                      <span className="truncate text-xs text-[#909090]">{item.code}</span>
-                    </div>
-                  </div>
-                )}
-                onRemove={(id) =>
-                  onStoreIdsChange(
-                    filterStore.filter((item) => item.id !== id).map((item) => item.id),
-                  )
-                }
+    <>
+    {!!onStoreIdsChange && (
+      <div className="flex flex-col w-full h-fit gap-4 border-b border-gray-100">
+        <div className="flex flex-col w-full gap-2 p-4 pt-2">
+          <span className="font-semibold text-xs uppercase tracking-wide text-gray-500">
+            Cửa hàng
+          </span>
+          <GenericFilter<Store>
+            data={filterStore}
+            selectComponent={
+              <StoreUncontrolledMultipleSelect
+                value={storeIds}
+                options={availableStores}
+                prefix={<MagnifyingGlassIcon className="h-4" />}
+                suffixIcon={null}
+                placeholder="Tìm kiếm cửa hàng..."
+                onChange={onStoreIdsChange}
               />
-            </div>
+            }
+            renderItem={(item) => (
+              <div className="flex items-center gap-1 w-[calc(100%-36px)] py-1">
+                <StoreImage image={getMainFile(item.logo)} size={28} />
+                <div className="flex min-w-0 flex-col w-[calc(100%-36px)]">
+                  <span className="truncate leading-4">{item.name}</span>
+                  <span className="truncate text-xs text-[#909090]">{item.code}</span>
+                </div>
+              </div>
+            )}
+            onRemove={(id) =>
+              onStoreIdsChange(
+                filterStore.filter((item) => item.id !== id).map((item) => item.id),
+              )
+            }
+          />
+        </div>
+      </div>
+    )}
+    {searchItems.length > 0 && (
+      <section>
+        <div className="mb-2 text-xs font-semibold uppercase tracking-wide text-gray-500">
+          Tìm kiếm
+        </div>
+        <SearchItemPanel
+          searchItems={searchItems}
+          value={searchValue}
+          onChange={onSearchChange}
+        />
+      </section>
+    )}
+    {statusItems.length > 0 && (
+      <section className="border-b border-gray-100 pt-3">
+        <div className="mb-2 text-xs font-semibold uppercase tracking-wide text-gray-500">
+          Trạng thái
+        </div>
+        <div className="space-y-1">
+          {statusItems.map((item) => (
+            <button
+              key={item.value}
+              type="button"
+              onClick={() => onChangeStatus?.(item.value)}
+              className={`flex w-full items-center justify-between rounded px-2 py-1.5 text-left text-sm ${
+                status === item.value
+                  ? "bg-green-50 font-medium text-green-700"
+                  : "text-gray-600 hover:bg-gray-50"
+              }`}
+            >
+              <span className="flex items-center gap-2">
+                {item.icon}
+                {item.label}
+              </span>
+              {item.total !== undefined && <span>{item.total}</span>}
+            </button>
+          ))}
+        </div>
+      </section>
+    )}
+
+    {sortItems.length > 0 && (
+      <div className="flex flex-col w-full h-fit gap-4 border-b border-gray-100">
+        <SortSelect
+          size="small"
+          sortItems={sortItems}
+          value={sortValue}
+          onChange={onSortChange}
+        />
+      </div>
+    )}
+    {rangerItems.length > 0 && (
+      <div className="flex flex-col w-full h-fit gap-4 p-4 pt-2 border-b border-gray-100">
+        <div className="flex flex-col w-full !justify-between gap-2">
+          <span className="font-semibold text-xs uppercase tracking-wide text-gray-500">
+            Lọc trong khoảng
+          </span>
+
+          <RangerItemPanel
+            rangerItems={rangerItems}
+            value={rangerValue}
+            onChange={onRangerChange}
+            defaultOpenAll
+          />
+        </div>
+      </div>
+    )}
+
+    {enumFilters.map((config) => {
+      const selected = Array.isArray(config.value)
+        ? config.value
+        : config.value ? [config.value] : [];
+      const change = (keys: string[]) => {
+        if (Array.isArray(config.value)) {
+          (config.onChange as (values: string[]) => void)(keys);
+        } else {
+          (config.onChange as (value?: string) => void)(keys[0]);
+        }
+      };
+      return (
+        <section key={config.label} className="border-b border-gray-100 p-4">
+          <div className="mb-3 flex items-center justify-between">
+            <span className="text-xs font-semibold uppercase tracking-wide text-gray-500">
+              {config.label}
+            </span>
+            {selected.length > 0 && (
+              <button
+                type="button"
+                className="text-xs text-primary hover:text-primary/80"
+                onClick={() => change([])}
+              >
+                Bỏ lọc
+              </button>
+            )}
           </div>
-        )}
-        {searchItems.length > 0 && (
-          <section>
-            <div className="mb-2 text-xs font-semibold uppercase tracking-wide text-gray-500">
-              Tìm kiếm
-            </div>
-            <SearchItemPanel
-              searchItems={searchItems}
-              value={searchValue}
-              onChange={onSearchChange}
-            />
-          </section>
-        )}
-        {statusItems.length > 0 && (
-          <section className="border-b border-gray-100 pt-3">
-            <div className="mb-2 text-xs font-semibold uppercase tracking-wide text-gray-500">
-              Trạng thái
-            </div>
-            <div className="space-y-1">
-              {statusItems.map((item) => (
+          <div className="flex flex-wrap gap-1.5">
+            {config.items.map((item) => {
+              const isSelected = selected.includes(item.key);
+              return (
                 <button
-                  key={item.value}
+                  key={item.key}
                   type="button"
-                  onClick={() => onChangeStatus?.(item.value)}
-                  className={`flex w-full items-center justify-between rounded px-2 py-1.5 text-left text-sm ${
-                    status === item.value
-                      ? "bg-green-50 font-medium text-green-700"
-                      : "text-gray-600 hover:bg-gray-50"
+                  onClick={() => {
+                    if (!Array.isArray(config.value) || config.multiple === false) {
+                      change(isSelected ? [] : [item.key]);
+                      return;
+                    }
+
+                    change(
+                      isSelected
+                        ? selected.filter((key) => key !== item.key)
+                        : [...selected, item.key],
+                    );
+                  }}
+                  className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition-colors ${
+                    isSelected
+                      ? "border-primary bg-primary text-white"
+                      : "border-gray-300 text-gray-600 hover:border-blue-400 hover:text-primary"
                   }`}
                 >
-                  <span className="flex items-center gap-2">
-                    {item.icon}
-                    {item.label}
-                  </span>
-                  {item.total !== undefined && <span>{item.total}</span>}
+                  {item.label}
+                  {item.count !== undefined && ` (${item.count})`}
                 </button>
-              ))}
-            </div>
-          </section>
-        )}
-
-        {sortItems.length > 0 && (
-          <div className="flex flex-col w-full h-fit gap-4 border-b border-gray-100">
-            <SortSelect
-              size="small"
-              sortItems={sortItems}
-              value={sortValue}
-              onChange={onSortChange}
-            />
+              );
+            })}
           </div>
-        )}
-        {rangerItems.length > 0 && (
-          <div className="flex flex-col w-full h-fit gap-4 p-4 pt-2 border-b border-gray-100">
-            <div className="flex flex-col w-full !justify-between gap-2">
-              <span className="font-semibold text-xs uppercase tracking-wide text-gray-500">
-                Lọc trong khoảng
-              </span>
+        </section>
+      );
+    })}
 
-              <RangerItemPanel
-                rangerItems={rangerItems}
-                value={rangerValue}
-                onChange={onRangerChange}
-                defaultOpenAll
-              />
-            </div>
-          </div>
-        )}
+    {filterContent && (
+      <section className="border-b border-gray-100 pt-3">{filterContent}</section>
+    )}
 
-        {enumFilters.map((config) => {
-          const hasSelection = config.value.length > 0;
-          return (
-            <section key={config.label} className="border-b border-gray-100 p-4">
-              <div className="mb-3 flex items-center justify-between">
-                <span className="text-xs font-semibold uppercase tracking-wide text-gray-500">
-                  {config.label}
-                </span>
-                {hasSelection && (
-                  <button
-                    type="button"
-                    className="text-xs text-primary hover:text-primary/80"
-                    onClick={() => config.onChange([])}
-                  >
-                    Bỏ lọc
-                  </button>
-                )}
-              </div>
-              <div className="flex flex-wrap gap-1.5">
-                {config.items.map((item) => {
-                  const isSelected = config.value.includes(item.key);
-                  return (
-                    <button
-                      key={item.key}
-                      type="button"
-                      onClick={() => {
-                        if (config.multiple === false) {
-                          config.onChange(isSelected ? [] : [item.key]);
-                          return;
-                        }
+    {(filterUses.length > 0 || addressFilter) && (
+      <div className="flex flex-col w-full h-fit gap-4 p-4 pt-2 border-b border-gray-100">
+        <div className="flex flex-col w-full !justify-between gap-2">
+          <span className="font-semibold text-xs uppercase tracking-wide text-gray-500">
+            Lọc theo
+          </span>
 
-                        config.onChange(
-                          isSelected
-                            ? config.value.filter((key) => key !== item.key)
-                            : [...config.value, item.key],
-                        );
-                      }}
-                      className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition-colors ${
-                        isSelected
-                          ? "border-primary bg-primary text-white"
-                          : "border-gray-300 text-gray-600 hover:border-blue-400 hover:text-primary"
-                      }`}
-                    >
-                      {item.label}
-                      {item.count !== undefined && ` (${item.count})`}
-                    </button>
-                  );
-                })}
-              </div>
-            </section>
-          );
-        })}
+          {addressFilter && <AddressFilter {...addressFilter} />}
 
-        {filterContent && (
-          <section className="border-b border-gray-100 pt-3">{filterContent}</section>
-        )}
-
-        {(filterUses.length > 0 || addressFilter) && (
-          <div className="flex flex-col w-full h-fit gap-4 p-4 pt-2 border-b border-gray-100">
-            <div className="flex flex-col w-full !justify-between gap-2">
-              <span className="font-semibold text-xs uppercase tracking-wide text-gray-500">
-                Lọc theo
-              </span>
-
-              {addressFilter && <AddressFilter {...addressFilter} />}
-
-              {filterUses.length > 0 && (
-                <FilterPanel filterUses={filterUses} filterLabels={filterLabels} />
-              )}
-            </div>
-          </div>
-        )}
-      </div>
-      {filterActive && onClearFilter && (
-        <div className="flex shrink-0 items-center justify-between border-b border-gray-200 px-3 py-2 text-xs text-gray-500">
-          <span>Đang áp dụng bộ lọc</span>
-          <button type="button" onClick={onClearFilter} className="text-red-600">
-            <XMarkIcon className="h-4 w-4" />
-          </button>
+          {filterUses.length > 0 && (
+            <FilterPanel filterUses={filterUses} filterLabels={filterLabels} />
+          )}
         </div>
-      )}
-    </aside>
+      </div>
+    )}
+    </>
   );
 };
+
+export const PanelFilter: React.FC<PanelFilterProps> = ({
+  filterActive,
+  className = "",
+  style,
+  onClearFilter,
+  ...fields
+}) => (
+  <aside
+    className={`flex h-full w-64 shrink-0 flex-col overflow-hidden rounded-lg border border-gray-200 bg-white ${className}`}
+    style={style}
+    aria-label="Bộ lọc"
+  >
+    <div className="flex h-11 shrink-0 items-center justify-between border-b border-gray-200 px-4">
+      <div className="flex items-center gap-2 font-semibold text-gray-800">
+        <FunnelIcon className="h-4 w-4" />
+        Bộ lọc
+      </div>
+      {filterActive && onClearFilter && (
+        <button type="button" className="text-xs text-green-700" onClick={onClearFilter}>
+          Đặt lại
+        </button>
+      )}
+    </div>
+    <div className="min-h-0 flex-1 overflow-y-auto">
+      <PanelFilterFields {...fields} />
+    </div>
+    {filterActive && onClearFilter && (
+      <div className="flex shrink-0 items-center justify-between border-b border-gray-200 px-3 py-2 text-xs text-gray-500">
+        <span>Đang áp dụng bộ lọc</span>
+        <button type="button" onClick={onClearFilter} className="text-red-600" aria-label="Xóa lọc">
+          <XMarkIcon className="h-4 w-4" />
+        </button>
+      </div>
+    )}
+  </aside>
+);

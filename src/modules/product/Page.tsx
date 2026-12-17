@@ -1,7 +1,9 @@
+import { checkSelection } from "@/shared/utils/common.util";
+import { CustomizeColumnButton } from "@/shared/components/table";
 import React, { useMemo, useState } from "react";
 import { usePageState } from "@/shared/hooks/usePageState";
 import { SearchInput } from "@/shared/components";
-import { PanelFilter } from "@/shared/components/filters";
+import { ButtonFilter } from "@/shared/components/filters";
 import { DateRangeFilter } from "@/shared/components";
 import { AddButton } from "@/shared/components";
 import { Panel } from "@/shared/components";
@@ -9,9 +11,7 @@ import { Dropdown, Tabs, Table, Button } from "antd";
 import { CustomPagination } from "@/shared/components";
 import { formatMoney, formatQuantity } from "@/shared/utils/number.util";
 import dayjs from "dayjs";
-import { CLASSNAME } from "@/shared/constants/ui";
 import { SortOrder } from "@/shared/constants/enum";
-import { DropdownAction } from "@/shared/components";
 
 import "./index.css";
 import { useProductHandlers } from "./product.handlers";
@@ -156,18 +156,7 @@ export const ProductPage: React.FC = () => {
 
   return (
     <div className="flex gap-3 w-full h-full">
-      <PanelFilter
-        filterActive={isFilterActive}
-        sortItems={sortItems}
-        sortValue={{ sortBy, sortOrder }}
-        onSortChange={pageAction.handleSortChange}
-        filterUses={filterUses}
-        onClearFilter={pageAction.resetFilter}
-        rangerValue={ranger}
-        rangerItems={rangerItems}
-        onRangerChange={pageAction.handleRangerChange}
-      />
-      <div className="flex flex-col h-full w-[calc(100%-266px)] gap-3">
+      <div className="flex flex-col h-full min-w-0 flex-1 gap-3">
         <div className="flex justify-between items-start gap-3">
           <div className="flex items-center gap-3">
             <SearchInput value={keyword} onSearch={pageAction.handleSearch} maxWidth={440} />
@@ -217,6 +206,18 @@ export const ProductPage: React.FC = () => {
                 </Button>
               </Dropdown>
             )}
+            <ButtonFilter
+              filterActive={isFilterActive}
+              sortItems={sortItems}
+              sortValue={{ sortBy, sortOrder }}
+              onSortChange={pageAction.handleSortChange}
+              filterUses={filterUses}
+              onClearFilter={pageAction.resetFilter}
+              rangerValue={ranger}
+              rangerItems={rangerItems}
+              onRangerChange={pageAction.handleRangerChange}
+            />
+            <CustomizeColumnButton tableKey="product-table" />
             <AddButton onOpenAdd={handleOpenAdd} />
           </div>
         </div>
@@ -227,9 +228,7 @@ export const ProductPage: React.FC = () => {
             pagination={pagination}
             setPage={setPage}
             setSize={setSize}
-            onEdit={handleOpenEdit}
             onViewDetail={handleOpenDetail}
-            onDelete={handleDelete}
             rowSelection={{
               type: "checkbox",
               selectedRowKeys: selectedProducts.map((p) => p.id),
@@ -251,6 +250,7 @@ export const ProductPage: React.FC = () => {
         />
 
         <ProductDetailModal
+          onDelete={handleDelete}
           open={openDetail}
           data={rowData}
           onClose={pageAction.handleClose}
@@ -422,35 +422,7 @@ export const ProductPriceHistoryPage: React.FC = () => {
     return [
       ...base,
       ...dateCols,
-      {
-        dataIndex: "action",
-        key: "action",
-        className: "action-column",
-        fixed: "right",
-        align: "right",
-        render(_: any, record: any) {
-          return (
-            <div className="flex w-full min-w-[50px] justify-end">
-              <div
-                onClick={(e) => e.stopPropagation()}
-                className={`
-                  hover:text-white flex justify-center
-                  ${CLASSNAME.inputHeight}
-                  `}
-              >
-                {(!handleOpenEdit && !handleOpenDetail) || record.isChild || record.isSummary ? (
-                  <></>
-                ) : (
-                  <DropdownAction
-                    onViewDetail={handleOpenDetail ? () => handleOpenDetail(record) : undefined}
-                    onEdit={handleOpenEdit ? () => handleOpenEdit(record) : undefined}
-                  />
-                )}
-              </div>
-            </div>
-          );
-        },
-      },
+
     ];
   }, [dateColumns, page, size]);
 
@@ -474,6 +446,12 @@ export const ProductPriceHistoryPage: React.FC = () => {
             loading={loading}
             pagination={false}
             rowKey="id"
+            onRow={(record: PriceHistoryRow) => ({
+              className: "cursor-pointer",
+              onClick: () => {
+                if (!checkSelection()) handleOpenDetail(record);
+              },
+            })}
             scroll={{ x: "max-content", y: "max-content" }}
             size="small"
             bordered

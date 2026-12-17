@@ -53,7 +53,7 @@ export const InputPercentage = React.forwardRef<any, InputPercentageProps>(
         <AppSelect
           placeholder={placeholder}
           options={suggestionItems}
-          variant="borderless"
+          variant={variant}
           className={inputClassName}
           suffixIcon={null}
           showSearch={false}

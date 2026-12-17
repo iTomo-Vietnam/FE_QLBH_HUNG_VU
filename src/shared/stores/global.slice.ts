@@ -13,6 +13,7 @@ export interface GlobalState {
   collapsed: boolean;
   isMobile: boolean;
   drawerOpen: boolean;
+  drawerOpenKey: string | null;
   info: UserInfo | null;
   format: FormatData | null;
   permissions: PermissionStructure | null;
@@ -56,6 +57,7 @@ const initialState: GlobalState = {
   isMobile:
     typeof navigator !== "undefined" ? /Mobi|Android|iPhone/i.test(navigator.userAgent) : false,
   drawerOpen: false,
+  drawerOpenKey: null,
   info: null,
   format: null,
   permissions: null,
@@ -78,6 +80,7 @@ const clientSlice = createSlice({
       state.totalUnread = 0;
       state.customTitle = null;
       state.filter = {};
+      state.drawerOpenKey = null;
     },
 
     setHorizontal: (state, action: PayloadAction<boolean>) => {
@@ -93,6 +96,12 @@ const clientSlice = createSlice({
     },
     setDrawerOpen: (state, action: PayloadAction<boolean>) => {
       state.drawerOpen = action.payload;
+    },
+    setDrawerOpenKey: (state, action: PayloadAction<string>) => {
+      state.drawerOpenKey = action.payload;
+    },
+    clearDrawerOpenKey: (state, action: PayloadAction<string>) => {
+      if (state.drawerOpenKey === action.payload) state.drawerOpenKey = null;
     },
     setInfo: (state, action: PayloadAction<UserInfo | null | undefined>) => {
       state.info = action.payload || null;
@@ -133,6 +142,8 @@ export const {
   setCollapsed,
   setIsMobile,
   setDrawerOpen,
+  setDrawerOpenKey,
+  clearDrawerOpenKey,
   setInfo,
   setFormat,
   setPermissions,

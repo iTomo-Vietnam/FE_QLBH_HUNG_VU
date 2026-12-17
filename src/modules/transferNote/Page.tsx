@@ -1,5 +1,6 @@
+import { CustomizeColumnButton } from "@/shared/components/table";
 import React from "react";
-import { AddButton, Panel, PanelFilter, SearchInput } from "@/shared/components";
+import { AddButton, Panel, ButtonFilter, SearchInput } from "@/shared/components";
 import { usePageState } from "@/shared/hooks/usePageState";
 import { checkSelection } from "@/shared/utils/common.util";
 import { SortOrder } from "@/shared/constants/enum";
@@ -49,24 +50,27 @@ export const TransferNotePage: React.FC = () => {
 
   return (
     <div className="flex h-full w-full gap-3">
-      <PanelFilter
-        filterActive={isFilterActive}
-        sortItems={sortItems}
-        sortValue={{ sortBy, sortOrder }}
-        onSortChange={pageAction.handleSortChange}
-        rangerItems={rangerItems}
-        rangerValue={ranger}
-        onRangerChange={pageAction.handleRangerChange}
-        filterUses={filterUses}
-        onClearFilter={pageAction.resetFilter}
-      />
       <div className="flex min-w-0 flex-1 flex-col gap-3">
         <div className="flex items-center justify-between gap-3">
           <SearchInput value={keyword} onSearch={pageAction.handleSearch} maxWidth={300} />
-          <AddButton
-            title="Thêm ghi chú"
-            onOpenAdd={store.create ? handlers.handleOpenAdd : undefined}
-          />
+          <div className="flex shrink-0 items-center gap-2">
+            <ButtonFilter
+              filterActive={isFilterActive}
+              sortItems={sortItems}
+              sortValue={{ sortBy, sortOrder }}
+              onSortChange={pageAction.handleSortChange}
+              rangerItems={rangerItems}
+              rangerValue={ranger}
+              onRangerChange={pageAction.handleRangerChange}
+              filterUses={filterUses}
+              onClearFilter={pageAction.resetFilter}
+            />
+            <CustomizeColumnButton tableKey="transfer-note-table" />
+            <AddButton
+              title="Thêm ghi chú"
+              onOpenAdd={store.create ? handlers.handleOpenAdd : undefined}
+            />
+          </div>
         </div>
         <Panel className="min-w-0 flex-1 p-1">
           <TransferNoteTable
@@ -75,8 +79,6 @@ export const TransferNotePage: React.FC = () => {
             pagination={store.pagination}
             setPage={setPage}
             setSize={setSize}
-            onEdit={handlers.handleOpenEdit}
-            onDelete={handlers.handleDelete}
             onViewDetail={handlers.handleOpenDetail}
           />
         </Panel>
@@ -91,6 +93,7 @@ export const TransferNotePage: React.FC = () => {
         onClose={() => pageAction.handleClose(false)}
       />
       <TransferNoteDetailModal
+        onDelete={handlers.handleDelete}
         open={openDetail}
         data={rowData}
         onClose={pageAction.handleClose}

@@ -20,18 +20,7 @@ export const PurchaseTable: React.FC<Props> = ({ onViewDetail, isPurchaseReturn 
         width: 150,
         fixed: "left",
         className: "font-mono",
-        render: (record) => (
-          <button
-            type="button"
-            className="font-mono text-blue-600 hover:underline"
-            onClick={(event) => {
-              event.stopPropagation();
-              onViewDetail?.(record);
-            }}
-          >
-            {record.code}
-          </button>
-        ),
+        render: (record) => record.code,
       },
       {
         title: "Ngày lập phiếu",
@@ -119,7 +108,7 @@ export const PurchaseTable: React.FC<Props> = ({ onViewDetail, isPurchaseReturn 
         ),
       },
     ],
-    [isPurchaseReturn, onViewDetail],
+    [isPurchaseReturn],
   );
 
   return (

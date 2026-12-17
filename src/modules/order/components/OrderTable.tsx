@@ -18,17 +18,7 @@ export const OrderTable: React.FC<OrderTableProps> = ({ onViewDetail, ...rest })
       width: 140,
       className: "code-column font-mono",
       fixed: "left",
-      render: (v: string, record: Order) => (
-        <span
-          className="cursor-pointer text-blue-600 hover:text-blue-800 hover:underline"
-          onClick={(e) => {
-            e.stopPropagation();
-            onViewDetail?.(record);
-          }}
-        >
-          {v}
-        </span>
-      ),
+      render: (v: string) => v,
     },
     {
       title: "Ngày",
@@ -73,6 +63,6 @@ export const OrderTable: React.FC<OrderTableProps> = ({ onViewDetail, ...rest })
     },
   ];
   return (
-    <TableColumnConfig columns={columns} itemName="đơn hàng" tableKey="order-table" {...rest} />
+    <TableColumnConfig onViewDetail={onViewDetail} columns={columns} itemName="đơn hàng" tableKey="order-table" {...rest} />
   );
 };

@@ -113,8 +113,7 @@ export const useSaleHandlers = ({
                 refOrder: null,
                 lines: (lines || []).map((line) => ({
                   ...line,
-                  id: undefined,
-                  tempId: randomId(),
+                  id: randomId(),
                   orderId: null,
                   returnOrderId: null,
                   refOrderLineId: null,

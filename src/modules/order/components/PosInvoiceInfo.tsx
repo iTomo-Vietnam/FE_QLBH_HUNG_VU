@@ -1,17 +1,16 @@
 import { ExportOutlined, PrinterOutlined } from "@ant-design/icons";
-import { Button, Checkbox, Form, Modal, Segmented } from "antd";
+import { Button, Form, Modal, Segmented, Select } from "antd";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 
 import { FundListSelect } from "@/modules/fund/components";
 import { FundSelect } from "@/modules/fund/components/Select";
 import { Fund, FundType } from "@/modules/fund/fund.model";
-import { Partner, PartnerType } from "@/modules/partner/partner.model";
-import { CustomerAddSelect, ShipperAddSelect } from "@/modules/partner/components/Select";
-import { OrderSelect } from "@/modules/order/components/Select";
+import { Partner } from "@/modules/partner/partner.model";
+import { CustomerAddSelect } from "@/modules/partner/components/Select";
 import { OrderType } from "@/modules/order/order.model";
 import { bank_bin_map } from "@/shared/constants/option/bank";
 import { DiscountType } from "@/shared/constants/enum";
-import { InputMoney, Label, OrderValueInput } from "@/shared/components";
+import { InputMoney, OrderValueInput } from "@/shared/components";
 import { CachedOrder, PaymentMode, PosOrderType } from "@/shared/stores/orderCache.slice";
 import {
   formatMoney,
@@ -20,7 +19,8 @@ import {
 } from "@/shared/utils/number.util";
 import { QrPay } from "@/shared/utils/qrcode";
 import QRCode from "qrcode";
-import { AppSlider } from "@/shared/components/display/AppSlider";
+import { BalanceSalePricesModal } from "./BalanceSalePricesModal";
+import type { PosLine } from "./OrderLineTable";
 
 export interface PosTotals {
   grossAmount: number;
@@ -67,6 +67,7 @@ export const PosInvoiceInfo: React.FC<Props> = ({
   onSubmit,
   loading,
 }) => {
+  const [balanceOpen, setBalanceOpen] = useState(false);
   const [qrImage, setQrImage] = useState<string>();
   const [qrModalOpen, setQrModalOpen] = useState(false);
   const paymentMode = (activeOrder.paymentMode ||
@@ -169,46 +170,6 @@ export const PosInvoiceInfo: React.FC<Props> = ({
       </section>
 
       <section className="border-b border-gray-200 p-4">
-        <div className="flex items-center justify-between">
-          <h3 className="text-xs font-semibold uppercase tracking-wide text-gray-500">
-            Vận chuyển
-          </h3>
-          <Checkbox
-            checked={!!activeOrder.isFreeShipping}
-            onChange={(event) => updateActive({ isFreeShipping: event.target.checked })}
-          >
-            Miễn phí vận chuyển
-          </Checkbox>
-        </div>
-
-        <div className="flex items-center justify-between gap-3 py-2 text-sm">
-          <Label title="Phí vận chuyển" />
-          <div className="w-56">
-            <InputMoney
-              min={0}
-              value={Number(activeOrder.shippingFee || 0)}
-              onChange={(shippingFee) => updateActive({ shippingFee: Number(shippingFee || 0) })}
-            />
-          </div>
-        </div>
-
-        <AppSlider open={!!activeOrder.shippingFee}>
-          <ShipperAddSelect
-            value={activeOrder.shipperId || undefined}
-            defaultData={activeOrder.shipper as Partner | undefined}
-            query={{ type: PartnerType.SHIPPER }}
-            onChangeData={(shipper) => updateActive({ shipperId: shipper?.id || null, shipper })}
-          />
-        </AppSlider>
-        <div className="mt-2 text-xs text-gray-500">
-          {activeOrder.isFreeShipping !== false
-            ? "Không cộng phí vào số tiền khách thanh toán."
-            : "Cộng phí vận chuyển vào số tiền khách thanh toán."}
-          {activeOrder.shipperId && " Phí sẽ ghi nhận là nợ phải trả ĐVVC."}
-        </div>
-      </section>
-
-      <section className="border-b border-gray-200 p-4">
         <h3 className="mb-4 text-xs font-semibold uppercase tracking-wide text-gray-500">
           Tổng kết đơn
           {activeOrder.refOrder && (
@@ -231,6 +192,7 @@ export const PosInvoiceInfo: React.FC<Props> = ({
           <div className="w-56">
             <OrderValueInput
               type="discount"
+              variant="underline"
               discountValue={Number(activeOrder.discountValue || 0)}
               discountType={activeOrder.discountType as DiscountType}
               onChange={(discountValue, discountType) =>
@@ -240,17 +202,54 @@ export const PosInvoiceInfo: React.FC<Props> = ({
           </div>
         </div>
         <div className="flex items-center justify-between gap-3 py-2 text-sm">
-          <span>VAT</span>
-          <div className="w-56">
-            <OrderValueInput
-              type="tax"
-              discountValue={Number(activeOrder.taxValue || 0)}
-              discountType={activeOrder.taxType as DiscountType}
-              onChange={(taxValue, taxType) => updateActive({ taxValue, taxType })}
+          <div className="flex items-center gap-3 h-8">
+            <span>VAT</span>
+            <Select
+              size="small"
+              value={activeOrder.vatMode || "order"}
+              options={[
+                { value: "order", label: "Toàn đơn" },
+                { value: "line", label: "Tùy chỉnh" },
+              ]}
+              onChange={(vatMode) => updateActive({ vatMode: vatMode as CachedOrder["vatMode"] })}
             />
           </div>
+          {activeOrder.vatMode === "line" ? (
+            <>
+              <b
+                className="cursor-pointer hover:text-primary hover:underline"
+                onClick={() => setBalanceOpen(true)}
+              >
+                {formatMoney(totals.taxAmount) || "0"}
+              </b>
+              {balanceOpen && (
+                <BalanceSalePricesModal
+                  key={activeOrder.id}
+                  order={activeOrder}
+                  lines={(activeOrder.lines || []) as PosLine[]}
+                  onClose={() => setBalanceOpen(false)}
+                  onApply={(lines) => {
+                    updateActive({ lines });
+                    setBalanceOpen(false);
+                  }}
+                />
+              )}
+            </>
+          ) : (
+            <div className="w-56">
+              <OrderValueInput
+                type="tax"
+                customTaxRate={false}
+                variant="underline"
+                amount={totals.taxAmount}
+                discountValue={Number(activeOrder.taxValue || 0)}
+                discountType={activeOrder.taxType as DiscountType}
+                onChange={(taxValue, taxType) => updateActive({ taxValue, taxType })}
+              />
+            </div>
+          )}
         </div>
-        <div className="mt-3 flex items-center justify-between border-t border-dashed border-gray-200 pt-4 font-semibold">
+        <div className="mt-5 flex items-center justify-between border-t border-dashed border-gray-200 pt-4 font-semibold">
           <span>{type === OrderType.SALE_RETURN ? "Khách cần trả" : "Khách cần thanh toán"}</span>
           <span className="text-xl text-green-700">{formatMoney(totals.totalAmount)}</span>
         </div>
@@ -398,6 +397,8 @@ export const PosInvoiceInfo: React.FC<Props> = ({
         <Button
           className="flex h-12 w-14 items-center justify-center p-0 text-lg"
           disabled={!activeOrder.lines?.length && !activeOrder.returnLines?.length}
+          title="In hóa đơn"
+          aria-label="In hóa đơn"
           onClick={() => onSubmit(true)}
         >
           <PrinterOutlined />

@@ -1,3 +1,5 @@
+import { ReportExcelButton } from "@/modules/reports/ReportExcelButton";
+import { apiEndpoint } from "@/shared/constants/apiEndpoint";
 import React, { useEffect, useState } from "react";
 import { Modal, Table } from "antd";
 import {
@@ -19,6 +21,7 @@ import { DebtSide, debtSideMap, TransactionType } from "@/shared/constants/enum"
 
 interface Props {
   side: DebtSide;
+  storeIds?: string[];
   partner?: PartnerDebtReport;
   dataSource: DebtTransaction[];
   summaryData?: SummaryData | null;
@@ -36,6 +39,7 @@ interface Props {
 
 export const DetailPartnerDebtReportModal: React.FC<Props> = ({
   side,
+  storeIds,
 
   dataSource,
   partner,
@@ -180,6 +184,8 @@ export const DetailPartnerDebtReportModal: React.FC<Props> = ({
     >
       <div className="flex flex-col h-full gap-3">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <ReportExcelButton url={apiEndpoint.partnerDebt.transaction} detail title={`${debtSideMap[side]} - ${partner.name}`}
+            params={{ partnerId: partner.id, side, startAt, endAt, refType, storeIds }} />
           <div className="w-full sm:w-96">
             <PartnerCardLite item={partner} />
           </div>

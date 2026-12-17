@@ -1,3 +1,5 @@
+import { ReportExcelButton } from "@/modules/reports/ReportExcelButton";
+import { apiEndpoint } from "@/shared/constants/apiEndpoint";
 import { usePageState } from "@/shared/hooks";
 import {
   PartnerDebtRefType,
@@ -166,6 +168,8 @@ const DebtReport: React.FC<PartnerDebtReportProps> = ({ partner, side = DebtSide
   return (
     <div className="flex flex-col h-full gap-3">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        {partner && <ReportExcelButton url={apiEndpoint.partnerDebt.transaction} detail title={`Công nợ ${partner.name}`}
+          params={{ partnerId: partner.id, side, startAt, endAt, refType }} />}
         <div className="flex flex-col gap-1">
           <span className="text-xs text-primary">LỌC THEO</span>
           {/* Ref type Filter */}
@@ -207,7 +211,7 @@ const DebtReport: React.FC<PartnerDebtReportProps> = ({ partner, side = DebtSide
               <CustomPagination
                 pagination={transactionPagination}
                 itemName={"bản ghi"}
-                length={transactions.length - 3}
+                length={transactions.length}
                 showTotal={true}
                 setPage={setPage}
                 setSize={setSize}

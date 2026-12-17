@@ -16,19 +16,9 @@ export const AttributeTable: React.FC<Props> = ({ type, onViewDetail, ...rest })
       dataIndex: "name",
       key: "name",
       width: 260,
-      render: (value: string, record: Attribute) => (
-        <span
-          className="cursor-pointer text-blue-600 hover:text-blue-800 hover:underline"
-          onClick={(event) => {
-            event.stopPropagation();
-            onViewDetail?.(record);
-          }}
-        >
-          {value}
-        </span>
-      ),
+      render: (value: string) => value,
     }),
-    [onViewDetail],
+    [],
   );
 
   const columns: any = useMemo(() => {
@@ -108,7 +98,7 @@ export const AttributeTable: React.FC<Props> = ({ type, onViewDetail, ...rest })
   }, [nameColumn, type]);
 
   return (
-    <TableColumnConfig
+    <TableColumnConfig onViewDetail={onViewDetail}
       columns={columns}
       itemName={attributeTypeMap[type]?.toLowerCase()}
       tableKey={`attribute-${type}-table`}

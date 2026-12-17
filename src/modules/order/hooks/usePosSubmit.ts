@@ -6,6 +6,7 @@ import type { Sale } from "@/modules/sale";
 import type { CachedOrder, PaymentMode, PosOrderType } from "@/shared/stores/orderCache.slice";
 import { addNewCache, removeOrderCache } from "@/shared/stores/orderCache.slice";
 import type { PosPayment, PosTotals } from "../components/PosInvoiceInfo";
+import { calculateLineVat } from "../lineVat";
 import { emptyOrder } from "../pos.utils";
 import { Order, OrderType } from "../order.model";
 import { FundType } from "@/modules/fund/fund.model";
@@ -15,7 +16,7 @@ type SaveOrder = (data: Partial<Order>, options?: { onSuccess?: (data?: Sale) =>
 interface Options {
   type: PosOrderType;
   activeOrder?: CachedOrder;
-  currentStoreId?: string;
+  currentStore?: Order["store"] | null;
   isReadOnlyReturn: boolean;
   returnLines: Record<string, any>[];
   exchangeLines: Record<string, any>[];
@@ -36,7 +37,7 @@ interface Options {
 export const usePosSubmit = ({
   type,
   activeOrder,
-  currentStoreId,
+  currentStore,
   isReadOnlyReturn,
   returnLines,
   exchangeLines,
@@ -66,7 +67,7 @@ export const usePosSubmit = ({
       const hasReturnLines = payloadReturnLines.length > 0;
       const hasExchangeLines = payloadExchangeLines.length > 0;
 
-      if (!activeOrder || !currentStoreId) return;
+      if (!activeOrder || !currentStore) return;
       if (type === OrderType.SALE_RETURN && !hasReturnLines) {
         message.error("Vui lòng chọn ít nhất 1 hàng hóa để hoàn trả");
         return;
@@ -112,14 +113,15 @@ export const usePosSubmit = ({
         }))
         .filter((item) => item.amount > 0)
         .map(({ fund, ...item }) => ({ ...item, fundId: item.fundId || null }));
-      if (paymentItems.some((item) => !item.fundId)) {
+      if (!print && paymentItems.some((item) => !item.fundId)) {
         message.error("Vui lòng chọn quỹ thanh toán");
         return;
       }
       const payload: Partial<Order> = {
         ...(data as Partial<Order>),
         ...(mode === "edit" && sourceId ? { id: sourceId } : { tempId: cacheId }),
-        storeId: currentStoreId,
+        storeId: currentStore.id,
+        ...(mode !== "edit" ? { shippingFee: null, shipperId: null, isFreeShipping: true } : {}),
         type: type as Order["type"],
         orderAt: new Date(String(activeOrder.orderAt || new Date().toISOString())),
         ...(type === OrderType.SALE_RETURN
@@ -151,6 +153,21 @@ export const usePosSubmit = ({
         returnLines: (type === OrderType.SALE_RETURN ? payloadReturnLines : []) as any,
       };
 
+      if (print && type === OrderType.SALE) {
+        const lineAmounts = activeOrder.vatMode === "line"
+          ? calculateLineVat(payload.lines || [], activeOrder.discountType, activeOrder.discountValue).amounts
+          : undefined;
+        printSales([{
+          ...payload,
+          id: sourceId || cacheId,
+          code: mode === "edit" ? activeOrder.code || "" : "",
+          store: currentStore,
+          lines: payload.lines?.map((line, index) => ({ ...line, ...lineAmounts?.[index] })),
+          paidAmount: paymentItems.reduce((sum, item) => sum + item.amount, 0),
+        } as Sale]);
+        return;
+      }
+
       const onSuccess = (savedOrder?: Sale) => {
         dispatch(removeOrderCache(activeOrder.id));
         dispatch(addNewCache({ type, order: emptyOrder(type) }));
@@ -158,7 +175,6 @@ export const usePosSubmit = ({
         if (mode !== "edit" && savedOrder && hasBankPayment) {
           onTransferPaymentCreated?.(savedOrder);
         }
-        if (print && savedOrder && type === OrderType.SALE) printSales([savedOrder]);
       };
 
       if (mode === "edit" && sourceId) orderStore.update?.(payload, { onSuccess });
@@ -166,7 +182,7 @@ export const usePosSubmit = ({
     },
     [
       activeOrder,
-      currentStoreId,
+      currentStore,
       dispatch,
       exchangeLines,
       exchangeTotals,

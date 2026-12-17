@@ -1,3 +1,4 @@
+import { CustomizeColumnButton } from "@/shared/components/table";
 import { usePageState } from "@/shared/hooks";
 import React, { useState } from "react";
 import { logActionMapping, OperationLog, targetEntityMapping } from "./operationLog.model";
@@ -77,6 +78,7 @@ export const OperationLogPage: React.FC = () => {
             onRangeChange={pageAction.handleDateRangerChange}
           />
           <SearchInput value={keyword} onSearch={pageAction.handleSearch} maxWidth={340} />
+          <CustomizeColumnButton tableKey="operation-log-table" />
         </div>
       </div>
 

@@ -29,18 +29,7 @@ export const IncomeExpenseTable: React.FC<IncomeExpenseTableProps> = ({
         width: 140,
         fixed: "left",
         className: "code-column font-mono",
-        render: (value: string, record: IncomeExpense) => (
-          <button
-            type="button"
-            className="font-mono text-left text-primary hover:underline"
-            onClick={(event) => {
-              event.stopPropagation();
-              onViewDetail?.(record);
-            }}
-          >
-            {value}
-          </button>
-        ),
+        render: (value: string) => value,
       },
       {
         title: "Thời gian",
@@ -120,10 +109,10 @@ export const IncomeExpenseTable: React.FC<IncomeExpenseTableProps> = ({
         render: (value: IncomeExpenseStatus) => <IncomeExpenseStatusTag value={value} />,
       },
     ],
-    [onViewDetail],
+    [],
   );
   return (
-    <TableColumnConfig
+    <TableColumnConfig onViewDetail={onViewDetail}
       columns={columns}
       itemName="phiếu thu chi"
       tableKey="income-expense-table"

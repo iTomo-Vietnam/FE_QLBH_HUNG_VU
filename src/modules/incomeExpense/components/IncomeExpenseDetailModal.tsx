@@ -1,3 +1,4 @@
+import { checkCanPermission } from "@/shared/utils/permission.util";
 import React from "react";
 import { Button, Descriptions, Modal, Tag } from "antd";
 import { DetailModalProps } from "@/shared/interfaces/common";
@@ -8,6 +9,8 @@ import {
   IncomeExpenseStatus,
   IncomeExpenseType,
   incomeExpenseStatusMap,
+  PaymentPartyType,
+  paymentPartyLabels,
   incomeExpenseTypeMap,
 } from "../incomeExpense.model";
 
@@ -16,6 +19,7 @@ export const IncomeExpenseDetailModal: React.FC<DetailModalProps<IncomeExpense>>
   data,
   onClose,
   onOpenUpdate,
+  onDelete,
 }) => {
   if (!data) return null;
   const isIncome = data.type === IncomeExpenseType.INCOME;
@@ -63,6 +67,10 @@ export const IncomeExpenseDetailModal: React.FC<DetailModalProps<IncomeExpense>>
         <Descriptions.Item label={isIncome ? "Danh mục thu" : "Danh mục chi"}>
           {data.category?.name || data.categorySnapshot?.name || "—"}
         </Descriptions.Item>
+        <Descriptions.Item label="Đối tượng thu chi">{paymentPartyLabels[data.paymentPartyType ?? PaymentPartyType.OTHER]}</Descriptions.Item>
+        <Descriptions.Item label="Tính công nợ">{data.affectsDebt ? "Có" : "Không"}</Descriptions.Item>
+        <Descriptions.Item label="Nhân viên thanh toán">{data.paymentEmployee?.name || "—"}</Descriptions.Item>
+        <Descriptions.Item label="Tên người thanh toán">{data.payerName || "—"}</Descriptions.Item>
         <Descriptions.Item label="Đối tác">
           {data.partner?.name || data.partnerSnapshot?.name || "—"}
         </Descriptions.Item>
@@ -70,8 +78,11 @@ export const IncomeExpenseDetailModal: React.FC<DetailModalProps<IncomeExpense>>
         <Descriptions.Item label="Ghi chú">{data.note || "—"}</Descriptions.Item>
       </Descriptions>
       <div className="mt-4 flex justify-end gap-2">
+        {onDelete && checkCanPermission(data, "delete") && (
+          <Button danger onClick={() => onDelete(data)}>Xóa</Button>
+        )}
         <Button onClick={onClose}>Đóng</Button>
-        {onOpenUpdate && (
+        {onOpenUpdate && checkCanPermission(data, "update") && (
           <Button type="primary" onClick={() => onOpenUpdate(data)}>
             Chỉnh sửa
           </Button>

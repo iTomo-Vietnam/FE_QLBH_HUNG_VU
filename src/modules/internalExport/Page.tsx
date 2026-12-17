@@ -1,5 +1,6 @@
+import { CustomizeColumnButton } from "@/shared/components/table";
 import React, { useState } from "react";
-import { AddButton, Panel, PanelFilter, SearchInput } from "@/shared/components";
+import { AddButton, Panel, ButtonFilter, SearchInput } from "@/shared/components";
 import { useGlobalData } from "@/shared/hooks/useGlobalData";
 import { usePageState } from "@/shared/hooks/usePageState";
 import { SortOrder } from "@/shared/constants/enum";
@@ -72,24 +73,25 @@ export const InternalExportPage: React.FC = () => {
   return (
     <div className="flex h-full w-full flex-col gap-3">
       <div className="flex min-h-0 flex-1 gap-3">
-        <PanelFilter
-          filterActive={isFilterActive || typeValues.length > 0}
-          sortItems={sortItems}
-          sortValue={{ sortBy, sortOrder }}
-          onSortChange={pageAction.handleSortChange}
-          rangerItems={rangerItems}
-          rangerValue={ranger}
-          onRangerChange={pageAction.handleRangerChange}
-          filterUses={filterUses}
-          onClearFilter={() => {
-            pageAction.resetFilter();
-            setTypeValues([]);
-          }}
-        />
         <div className="flex min-w-0 flex-1 flex-col gap-3">
           <div className="flex items-center justify-between gap-3">
             <SearchInput value={keyword} onSearch={pageAction.handleSearch} maxWidth={300} />
             <div className="flex items-center gap-2">
+              <ButtonFilter
+                filterActive={isFilterActive || typeValues.length > 0}
+                sortItems={sortItems}
+                sortValue={{ sortBy, sortOrder }}
+                onSortChange={pageAction.handleSortChange}
+                rangerItems={rangerItems}
+                rangerValue={ranger}
+                onRangerChange={pageAction.handleRangerChange}
+                filterUses={filterUses}
+                onClearFilter={() => {
+                  pageAction.resetFilter();
+                  setTypeValues([]);
+                }}
+              />
+              <CustomizeColumnButton tableKey="internal-export-table" />
               <AddButton
                 onOpenAdd={handleOpenAdd}
                 disabled={Boolean(store.create) && !currentStore}
@@ -108,15 +110,7 @@ export const InternalExportPage: React.FC = () => {
               pagination={store.pagination}
               setPage={setPage}
               setSize={setSize}
-              onEdit={handleOpenEdit}
-              onDelete={handleDelete}
-              onCopy={store.create ? handleCopy : undefined}
               onViewDetail={handleOpenDetail}
-              onRow={(record: any) => ({
-                onClick: () => {
-                  if (!checkSelection()) handleOpenDetail(record);
-                },
-              })}
             />
           </Panel>
         </div>
@@ -132,6 +126,7 @@ export const InternalExportPage: React.FC = () => {
         onClose={() => pageAction.handleClose(false)}
       />
       <InternalExportDetailModal
+        onDelete={handleDelete}
         open={openDetail}
         data={rowData}
         onClose={() => pageAction.handleClose()}

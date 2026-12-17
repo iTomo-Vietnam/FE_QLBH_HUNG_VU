@@ -26,7 +26,6 @@ const statusColors: Record<StoreTransferStatus, string> = {
 
 export const StoreTransferTable: React.FC<ObjectTableProps> = (props) => {
   const { currentStore } = useGlobalData();
-  const { onViewDetail } = props;
   const columns: ColumnsConfigType<StoreTransfer> = useMemo(
     () => [
       {
@@ -35,18 +34,7 @@ export const StoreTransferTable: React.FC<ObjectTableProps> = (props) => {
         width: 100,
         fixed: "left",
         className: "font-mono",
-        render: (_value: unknown, record: StoreTransfer) => (
-          <button
-            type="button"
-            className="font-mono text-blue-600 hover:underline"
-            onClick={(event) => {
-              event.stopPropagation();
-              onViewDetail?.(record);
-            }}
-          >
-            {record.code || "--"}
-          </button>
-        ),
+        render: (_value: unknown, record: StoreTransfer) => record.code || "--",
       },
       {
         title: "Ngày lập kế hoạch",
@@ -129,7 +117,7 @@ export const StoreTransferTable: React.FC<ObjectTableProps> = (props) => {
         },
       },
     ],
-    [onViewDetail],
+    [],
   );
 
   const dataSource = (props.dataSource || []).map((record: StoreTransfer) => ({

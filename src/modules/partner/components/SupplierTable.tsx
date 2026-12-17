@@ -13,17 +13,7 @@ export const SupplierTable: React.FC<ObjectTableProps> = ({ onViewDetail, ...res
         key: "code",
         width: 150,
         fixed: "left",
-        render: (value: string, record: Partner) => (
-          <span
-            className="cursor-pointer font-mono text-blue-600 hover:underline"
-            onClick={(event) => {
-              event.stopPropagation();
-              onViewDetail?.(record);
-            }}
-          >
-            {value}
-          </span>
-        ),
+        render: (value: string) => value,
       },
       { title: "Tên nhà cung cấp", dataIndex: "name", key: "name", width: 250 },
       {
@@ -66,7 +56,7 @@ export const SupplierTable: React.FC<ObjectTableProps> = ({ onViewDetail, ...res
         render: (value: string) => <span className="truncate block max-w-96">{value}</span>,
       },
     ],
-    [onViewDetail],
+    [],
   );
 
   return (

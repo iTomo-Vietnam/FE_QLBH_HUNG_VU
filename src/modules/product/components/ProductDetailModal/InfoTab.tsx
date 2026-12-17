@@ -49,7 +49,13 @@ const ProductPriceHistoryList: React.FC<{ data: Product }> = ({ data }) => {
             </div>
             <div className="text-left md:text-right">
               <p className="text-xs text-gray-400">Chênh lệch</p>
-              <p className={history.deltaCostPrice >= 0 ? "font-medium text-green-600" : "font-medium text-red-500"}>
+              <p
+                className={
+                  history.deltaCostPrice >= 0
+                    ? "font-medium text-green-600"
+                    : "font-medium text-red-500"
+                }
+              >
                 {history.deltaCostPrice >= 0 ? "+" : ""}
                 {formatMoney(history.deltaCostPrice) || "0"}
               </p>
@@ -124,6 +130,15 @@ export const InfoTab: React.FC<{ data: Product }> = ({ data }) => {
       </section>
 
       <section className="rounded-xl border border-gray-100 bg-white p-5">
+        <h3 className="text-sm font-semibold text-gray-700">Mô tả sản phẩm</h3>
+        <span>
+          {data.description || <span className="text-secondary italic">Không có mô tả</span>}
+        </span>
+        <h3 className="mt-3 text-sm font-semibold text-gray-700">Ghi chú</h3>
+        <span>{data.note || <span className="text-secondary italic">Không có ghi chú</span>}</span>
+      </section>
+
+      <section className="rounded-xl border border-gray-100 bg-white p-5">
         <h3 className="mb-3 text-sm font-semibold text-gray-700">Tồn kho hiện tại</h3>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <SummaryCard
@@ -156,9 +171,7 @@ export const InfoTab: React.FC<{ data: Product }> = ({ data }) => {
                 <span className="text-right text-gray-700">
                   {formatQuantity(stock.quantity) || "0"}
                 </span>
-                <span className="text-right text-gray-700">
-                  {formatMoney(stock.value) || "0"}
-                </span>
+                <span className="text-right text-gray-700">{formatMoney(stock.value) || "0"}</span>
               </div>
             ))}
           </div>
@@ -183,9 +196,7 @@ export const InfoTab: React.FC<{ data: Product }> = ({ data }) => {
                     1 {unit.unit?.name || "ĐVT"} = {formatQuantity(unit.conversionRate) || "0"}{" "}
                     {data.baseUnit?.name || "ĐVT"}
                   </InfoField>
-                  <InfoField label="Giá bán">
-                    {formatMoney(unit.salePrice) || "0"}
-                  </InfoField>
+                  <InfoField label="Giá bán">{formatMoney(unit.salePrice) || "0"}</InfoField>
                 </div>
               </div>
             ))}

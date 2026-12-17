@@ -5,47 +5,9 @@ import isoWeek from "dayjs/plugin/isoWeek";
 import dayjs from "dayjs";
 dayjs.extend(isoWeek);
 
-import { RangerItemPanel } from "./RangerItemPanel";
-import { SortSelect } from "./SortSelect";
-import { SearchItemPanel } from "./SearchPanel";
-import {
-  FilterKey,
-  Ranger,
-  RangerItem,
-  Search,
-  SearchItem,
-  SortItem,
-  SortValue,
-} from "@/shared/interfaces/common";
 import { TouchToClose } from "@/shared/hooks/useTouchToClose";
-import type { StatusItem } from "./filter.types";
 import { CLASSNAME } from "@/shared/constants/ui";
-import { FilterPanel } from "./FilterPanel";
-
-/** Một item trong enum filter — click để toggle chọn/bỏ chọn */
-export interface EnumFilterItem {
-  key: string;
-  label: string;
-  count?: number;
-}
-
-/** Cấu hình một bộ lọc enum */
-interface EnumFilterConfigBase {
-  label: string;
-  items: EnumFilterItem[];
-}
-
-export type EnumFilterConfig =
-  | (EnumFilterConfigBase & {
-      /** Single-select mode. */
-      value?: string;
-      onChange: (value?: string) => void;
-    })
-  | (EnumFilterConfigBase & {
-      /** Multi-select mode. */
-      value: string[];
-      onChange: (value: string[]) => void;
-    });
+import { PanelFilterFields, type PanelFilterProps } from "./PanelFilter";
 
 type DatePreset = { label: string; start: ReturnType<typeof dayjs>; end: ReturnType<typeof dayjs> };
 
@@ -83,7 +45,7 @@ const getActiveDatePresetLabel = (
 };
 
 const DRAWER_STYLES = {
-  wrapper: { width: 442 },
+  wrapper: { width: "min(442px, 100vw)" },
   body: {
     padding: 0,
     display: "flex" as const,
@@ -92,80 +54,24 @@ const DRAWER_STYLES = {
   },
 };
 
-export interface DrawerFilterProps {
+export interface DrawerFilterProps extends Omit<PanelFilterProps, "className" | "style"> {
   open: boolean;
   onClose: () => void;
-
-  status?: string;
-  statusItems?: StatusItem[];
-  onChangeStatus?: (status: string) => void;
-
   startAt?: string;
   endAt?: string;
   onChangeStartAt?: (date: string) => void;
   onChangeEndAt?: (date: string) => void;
-
-  // * === Sort Props ===
-  sortItems?: SortItem[];
-  sortValue?: SortValue;
-  onSortChange?: (value: SortValue) => void;
-
-  // * === Ranger Props ===
-  rangerItems?: RangerItem[];
-  rangerValue?: Ranger;
-  onRangerChange?: (value: Ranger) => void;
-
-  // * === Filter Props ===
-  filterUses?: FilterKey[];
-  filterLabels?: { [key in FilterKey]?: string };
-
-  // * === Search Props ===
-  searchItems?: SearchItem[];
-  searchValue?: Search;
-  onSearchChange?: (value: Search) => void;
-
-  /** Nội dung bộ lọc tuỳ chỉnh render trong phần "Lọc theo" */
-  filterContent?: React.ReactNode;
-
-  /** Bộ lọc enum — click toggle chọn/bỏ chọn, không có "Tất cả" */
-  enumFilters?: EnumFilterConfig[];
-
-  onClearFilter?: () => void;
 }
 
 const DrawerFilter: React.FC<DrawerFilterProps> = ({
   open,
   onClose,
-
-  status,
-  statusItems,
-  onChangeStatus,
-
   startAt,
   endAt,
   onChangeStartAt,
   onChangeEndAt,
-
-  sortItems = [],
-  sortValue,
-  onSortChange,
-
-  rangerItems = [],
-  rangerValue,
-  onRangerChange,
-
-  filterLabels,
-  filterUses = [],
-
-  searchItems = [],
-  searchValue,
-  onSearchChange,
-
-  filterContent,
-
-  enumFilters = [],
-
   onClearFilter,
+  ...fields
 }) => {
   const scrollRef = useRef<HTMLDivElement>(null);
   const [isAtBottom, setIsAtBottom] = useState(true);
@@ -194,7 +100,7 @@ const DrawerFilter: React.FC<DrawerFilterProps> = ({
     handleScroll(); // sync lần đầu
 
     return () => el.removeEventListener("scroll", handleScroll);
-  }, [scrollRef]);
+  }, [open]);
 
   return (
     <Drawer
@@ -212,7 +118,7 @@ const DrawerFilter: React.FC<DrawerFilterProps> = ({
         }`}
       >
         <span>Lọc dữ liệu</span>
-        <button type="button" className="" onClick={onClose}>
+        <button type="button" aria-label="Đóng bộ lọc" onClick={onClose}>
           <ChevronRightIcon className="h-4" />
         </button>
       </div>
@@ -227,7 +133,7 @@ const DrawerFilter: React.FC<DrawerFilterProps> = ({
               <div className="flex flex-wrap gap-1.5 mt-2">
                 {getDatePresets().map((preset) => {
                   const isActive =
-                    dayjs(startAt).isSame(preset.start, "day") &&
+                    Boolean(startAt && endAt) && dayjs(startAt).isSame(preset.start, "day") &&
                     dayjs(endAt).isSame(preset.end, "day");
                   return (
                     <button
@@ -265,13 +171,13 @@ const DrawerFilter: React.FC<DrawerFilterProps> = ({
                   <DatePicker
                     placeholder="Từ ngày"
                     format={"DD/MM/YYYY"}
-                    value={dayjs(startAt)}
+                    value={startAt ? dayjs(startAt) : null}
                     onChange={(date) => onChangeStartAt?.(date?.format("YYYY-MM-DD") || "")}
                   />
                   <DatePicker
                     placeholder="Đến ngày"
                     format={"DD/MM/YYYY"}
-                    value={dayjs(endAt)}
+                    value={endAt ? dayjs(endAt) : null}
                     onChange={(date) => onChangeEndAt?.(date?.format("YYYY-MM-DD") || "")}
                   />
                 </div>
@@ -280,142 +186,7 @@ const DrawerFilter: React.FC<DrawerFilterProps> = ({
           </div>
         )}
 
-        {sortItems.length > 0 && (
-          <SortSelect sortItems={sortItems} value={sortValue} onChange={onSortChange} />
-        )}
-
-        {/* {statusItems?.length && (
-          <div className="itomo-mobile-filter flex flex-col w-full h-fit gap-4 p-4">
-            <div className="card">
-              <span className="title">Trạng thái</span>
-              <div className="flex flex-col w-full gap-3">
-                {statusItems.map((item) => (
-                  <div
-                    key={item.value}
-                    className={`status-item ${status === item.value ? "active" : ""}`}
-                    onClick={() =>
-                      status !== item.value ? onChangeStatus?.(item.value) : undefined
-                    }
-                  >
-                    <span className="icon">{item.icon}</span>
-                    <div className="flex flex-col">
-                      <span className="label">{item.label}</span>
-                      <span className="total">{item.total}</span>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </div>
-        )} */}
-
-        {rangerItems.length > 0 && (
-          <div className="flex flex-col w-full h-fit gap-4 p-4">
-            <div className="flex flex-col w-full !justify-between gap-2">
-              <span className="font-semibold">Lọc trong khoảng</span>
-
-              <RangerItemPanel
-                rangerItems={rangerItems}
-                value={rangerValue}
-                onChange={onRangerChange}
-              />
-            </div>
-          </div>
-        )}
-
-        {enumFilters.map((config) => {
-          const selectedValues = Array.isArray(config.value)
-            ? config.value
-            : config.value
-              ? [config.value]
-              : [];
-          const isMultiple = Array.isArray(config.value);
-          const hasSelection = selectedValues.length > 0;
-          const change = (value: string | string[]) =>
-            (config.onChange as (value: string | string[]) => void)(value);
-          return (
-            <div key={config.label} className="flex flex-col w-full h-fit gap-3 p-4">
-              <div className="flex items-center justify-between">
-                <span className="font-semibold">{config.label}</span>
-                {hasSelection && (
-                  <button
-                    type="button"
-                    className="text-xs text-blue-600 hover:text-blue-800"
-                    onClick={() => change(isMultiple ? [] : "")}
-                  >
-                    Bỏ lọc
-                  </button>
-                )}
-              </div>
-              <div className="flex flex-wrap gap-1.5">
-                {config.items.map((item) => {
-                  const isSelected = selectedValues.includes(item.key);
-                  return (
-                    <button
-                      key={item.key}
-                      type="button"
-                      onClick={() => {
-                        if (!isMultiple) {
-                          change(isSelected ? "" : item.key);
-                        } else if (isSelected) {
-                          change(selectedValues.filter((k) => k !== item.key));
-                        } else {
-                          change([...selectedValues, item.key]);
-                        }
-                      }}
-                      className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium border transition-colors ${
-                        isSelected
-                          ? "bg-blue-600 text-white border-blue-600"
-                          : "text-gray-600 dark:text-gray-300 border-gray-300 dark:border-gray-600 hover:border-blue-400 hover:text-blue-600"
-                      }`}
-                    >
-                      {item.label}
-                      {item.count !== undefined && (
-                        <span
-                          className={`text-[10px] ${
-                            isSelected ? "text-blue-200" : "text-gray-400"
-                          }`}
-                        >
-                          ({item.count})
-                        </span>
-                      )}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          );
-        })}
-
-        {filterContent && (
-          <div className="flex flex-col w-full h-fit gap-4 p-4">
-            <div className="flex flex-col w-full !justify-between gap-2">{filterContent}</div>
-          </div>
-        )}
-
-        {filterUses.length > 0 && (
-          <div className="flex flex-col w-full h-fit gap-4 p-4">
-            <div className="flex flex-col w-full !justify-between gap-2">
-              <span className="font-semibold">Lọc theo</span>
-
-              <FilterPanel filterUses={filterUses} filterLabels={filterLabels} />
-            </div>
-          </div>
-        )}
-
-        {searchItems.length > 0 && (
-          <div className="flex flex-col w-full h-fit gap-4 p-4">
-            <div className="flex flex-col w-full !justify-between gap-2">
-              <span className="font-semibold">Tìm kiếm theo</span>
-
-              <SearchItemPanel
-                searchItems={searchItems}
-                value={searchValue}
-                onChange={onSearchChange}
-              />
-            </div>
-          </div>
-        )}
+        <PanelFilterFields {...fields} />
 
         <div
           className={`sticky flex gap-2 justify-end bottom-0 border-t p-2 pb-4 bg-panel transition-shadow mt-auto mb-0 z-50 ${

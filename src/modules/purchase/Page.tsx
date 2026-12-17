@@ -1,9 +1,10 @@
+import { CustomizeColumnButton } from "@/shared/components/table";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { DownloadOutlined } from "@ant-design/icons";
 import { useLocation } from "react-router-dom";
 import { usePageState } from "@/shared/hooks/usePageState";
 import { AddButton, Panel, SearchInput } from "@/shared/components";
-import { PanelFilter } from "@/shared/components/filters";
+import { ButtonFilter } from "@/shared/components/filters";
 import { usePurchaseStore } from "./purchase.store";
 import { Purchase, OrderStatus, purchaseStatusItems, OrderType } from "./purchase.model";
 import { PurchaseTable } from "./components/PurchaseTable";
@@ -133,49 +134,52 @@ const PurchasePage: React.FC = () => {
 
   return (
     <div className="flex h-full w-full gap-3" aria-label="Phiếu nhập hàng">
-      <PanelFilter
-        filterActive={
-          isFilterActive ||
-          statusValues.length !== 2 ||
-          !statusValues.includes(OrderStatus.DRAFT) ||
-          !statusValues.includes(OrderStatus.COMPLETED)
-        }
-        sortItems={sortItems}
-        sortValue={{ sortBy, sortOrder }}
-        onSortChange={pageAction.handleSortChange}
-        rangerItems={rangerItems}
-        rangerValue={ranger}
-        onRangerChange={pageAction.handleRangerChange}
-        filterUses={filterUses}
-        onClearFilter={() => {
-          pageAction.resetFilter();
-          setStatusValues([OrderStatus.DRAFT, OrderStatus.COMPLETED]);
-        }}
-        enumFilters={[
-          {
-            label: "Trạng thái",
-            items: purchaseStatusItems,
-            value: statusValues,
-            onChange: (values) => {
-              setStatusValues(values as OrderStatus[]);
-              setPage(1);
-            },
-          },
-        ]}
-      />
       <div className="flex min-w-0 flex-1 flex-col gap-3">
         <div className="flex items-center justify-between gap-3">
           <SearchInput value={keyword} onSearch={pageAction.handleSearch} />
-          <AddButton
-            title="Thêm phiếu nhập"
-            onOpenAdd={handleOpenAdd}
-            disabled={Boolean(handleOpenAdd) && !currentStore}
-            tooltip={
-              !currentStore && handleOpenAdd
-                ? "Hãy chuyển sang chi nhánh để thêm phiếu nhập hàng"
-                : undefined
-            }
-          />
+          <div className="flex shrink-0 items-center gap-2">
+            <ButtonFilter
+              filterActive={
+                isFilterActive ||
+                statusValues.length !== 2 ||
+                !statusValues.includes(OrderStatus.DRAFT) ||
+                !statusValues.includes(OrderStatus.COMPLETED)
+              }
+              sortItems={sortItems}
+              sortValue={{ sortBy, sortOrder }}
+              onSortChange={pageAction.handleSortChange}
+              rangerItems={rangerItems}
+              rangerValue={ranger}
+              onRangerChange={pageAction.handleRangerChange}
+              filterUses={filterUses}
+              onClearFilter={() => {
+                pageAction.resetFilter();
+                setStatusValues([OrderStatus.DRAFT, OrderStatus.COMPLETED]);
+              }}
+              enumFilters={[
+                {
+                  label: "Trạng thái",
+                  items: purchaseStatusItems,
+                  value: statusValues,
+                  onChange: (values: string[]) => {
+                    setStatusValues(values as OrderStatus[]);
+                    setPage(1);
+                  },
+                },
+              ]}
+            />
+            <CustomizeColumnButton tableKey="purchase-table" />
+            <AddButton
+              title="Thêm phiếu nhập"
+              onOpenAdd={handleOpenAdd}
+              disabled={Boolean(handleOpenAdd) && !currentStore}
+              tooltip={
+                !currentStore && handleOpenAdd
+                  ? "Hãy chuyển sang chi nhánh để thêm phiếu nhập hàng"
+                  : undefined
+              }
+            />
+          </div>
         </div>
         <Panel className="min-w-0 flex-1">
           <PurchaseTable
@@ -185,14 +189,6 @@ const PurchasePage: React.FC = () => {
             setPage={setPage}
             setSize={setSize}
             onViewDetail={handlers.handleOpenDetail}
-            onEdit={handlers.handleOpenEdit}
-            onDelete={handlers.handleDelete}
-            onCancel={handlers.handleCancel}
-            onComplete={handlers.handleComplete}
-            onCopy={handlers.handleCopy}
-            onExportExcel={handlers.handleExportExcel}
-            onPrint={handlers.handlePrint}
-            onPrintBarcode={handlers.handlePrintBarcode}
           />
         </Panel>
       </div>

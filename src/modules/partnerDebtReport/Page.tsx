@@ -1,13 +1,15 @@
+import { ReportExcelButton } from "@/modules/reports/ReportExcelButton";
+import { apiEndpoint } from "@/shared/constants/apiEndpoint";
 import { usePageState } from "@/shared/hooks/usePageState";
 import { PartnerDebtReport, PartnerDebtRefType } from "./partnerDebtReport.model";
 import { usePartnerDebtReportStore } from "./partnerDebtReport.store";
 import { usePartnerDebtReportHandlers } from "./partnerDebtReport.handlers";
-import { SearchInput } from "@/shared/components";
+import { CustomizeColumnButton, SearchInput } from "@/shared/components";
 import { DateRangeFilter } from "@/shared/components";
 import { Panel } from "@/shared/components";
 import { DetailPartnerDebtReportModal, ReportTable } from "./components";
 import { checkSelection } from "@/shared/utils/common.util";
-import { PanelFilter } from "@/shared/components";
+import { ButtonFilter } from "@/shared/components";
 import { filterUses, rangerItems, sortItems } from "./filterItem";
 import { useState } from "react";
 import { DebtSide, debtSideOptions, SortOrder } from "@/shared/constants/enum";
@@ -15,7 +17,7 @@ import { Radio } from "antd";
 import { StoreUncontrolledMultipleSelect } from "@/modules/store/components";
 import { useGlobalData } from "@/shared/hooks/useGlobalData";
 
-export const PartnerDebtReportPage: React.FC = () => {
+export const PartnerDebtReportPage: React.FC<{ fixedSide?: DebtSide }> = ({ fixedSide }) => {
   const { getAvailableStores } = useGlobalData();
   const [storeIds, setStoreIds] = useState<string[]>([]);
   const availableStores = getAvailableStores("debtReport");
@@ -46,7 +48,8 @@ export const PartnerDebtReportPage: React.FC = () => {
     filterUses,
     size: 20,
   });
-  const [side, setSide] = useState<DebtSide>(DebtSide.RECEIVABLE);
+  const [selectedSide, setSide] = useState<DebtSide>(DebtSide.RECEIVABLE);
+  const side = fixedSide ?? selectedSide;
   const [refType, setRefType] = useState<PartnerDebtRefType | undefined>();
 
   // TODO For Detail
@@ -95,28 +98,31 @@ export const PartnerDebtReportPage: React.FC = () => {
   return (
     <div className="flex flex-col h-full w-full gap-1">
       <div className="flex justify-between items-start gap-3">
-        <Radio.Group
+        {!fixedSide && <Radio.Group
           value={side}
           onChange={(e) => handleSideChange(e.target.value)}
           options={debtSideOptions}
           optionType="button"
           buttonStyle="solid"
-        />
-        <div className="flex items-center gap-3 flex-shrink-0">
+        />}
+        <div className="flex flex-wrap items-center gap-3">
           <StoreUncontrolledMultipleSelect
             value={storeIds}
             options={availableStores}
-            onChange={setStoreIds}
+            onChange={(ids) => { setStoreIds(ids); setPageReport(1); }}
             className="w-56"
             placeholder="Chọn chi nhánh"
           />
+          <ReportExcelButton url={apiEndpoint.partnerDebt.report} title={side === DebtSide.RECEIVABLE ? "Nợ phải thu" : "Nợ phải trả"}
+            params={{ keyword, startAt, endAt, side, storeIds, sortBy, sortOrder, ...filter, ...ranger }} />
+          <CustomizeColumnButton tableKey="partner-debt-report-table" />
           <SearchInput value={keyword} onSearch={pageAction.handleSearch} maxWidth={480} />
           <DateRangeFilter
             startDate={startAt}
             endDate={endAt}
             onRangeChange={pageAction.handleDateRangerChange}
           />
-          <PanelFilter
+          <ButtonFilter
             filterActive={isFilterActive}
             sortItems={sortItems}
             sortValue={{ sortBy, sortOrder }}
@@ -151,6 +157,7 @@ export const PartnerDebtReportPage: React.FC = () => {
 
       <DetailPartnerDebtReportModal
         side={side}
+        storeIds={storeIds}
         open={openDetail}
         partner={rowData}
         summaryData={transactionSummary}

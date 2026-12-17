@@ -2,7 +2,7 @@ import React, { useMemo, useState } from "react";
 import { Button, Dropdown } from "antd";
 import { useNavigate } from "react-router-dom";
 import { AddButton, Panel, SearchInput } from "@/shared/components";
-import { PanelFilter } from "@/shared/components/filters";
+import { ButtonFilter } from "@/shared/components/filters";
 import { usePageState } from "@/shared/hooks/usePageState";
 import { useGlobalData } from "@/shared/hooks/useGlobalData";
 import { SortOrder } from "@/shared/constants/enum";
@@ -24,6 +24,9 @@ import {
   TrashIcon,
   XMarkIcon,
 } from "@heroicons/react/24/outline";
+import { CustomizeColumnButton } from "@/shared/components/table/CustomizeColumnButton";
+
+const TABLE_KEY = "sale-table";
 
 const SalePage: React.FC = () => {
   const { getAvailableStores } = useGlobalData();
@@ -101,39 +104,6 @@ const SalePage: React.FC = () => {
 
   return (
     <div className="flex h-full w-full gap-3" aria-label="Đơn bán hàng">
-      <PanelFilter
-        filterActive={
-          state.isFilterActive ||
-          statusValues.length !== 2 ||
-          !statusValues.includes(OrderStatus.DRAFT) ||
-          !statusValues.includes(OrderStatus.COMPLETED)
-        }
-        storeIds={state.storeIds}
-        availableStores={getAvailableStores("sale")}
-        onStoreIdsChange={state.pageAction.handleSetStoreIds}
-        sortItems={sortItems}
-        sortValue={{ sortBy: state.sortBy, sortOrder: state.sortOrder }}
-        onSortChange={state.pageAction.handleSortChange}
-        rangerItems={rangerItems}
-        rangerValue={state.ranger}
-        onRangerChange={state.pageAction.handleRangerChange}
-        filterUses={filterUses}
-        onClearFilter={() => {
-          state.pageAction.resetFilter();
-          setStatusValues([OrderStatus.DRAFT, OrderStatus.COMPLETED]);
-        }}
-        enumFilters={[
-          {
-            label: "Trạng thái",
-            items: saleStatusItems,
-            value: statusValues,
-            onChange: (values) => {
-              setStatusValues(values as OrderStatus[]);
-              state.setPage(1);
-            },
-          },
-        ]}
-      />
       <div className="flex min-w-0 flex-1 flex-col gap-3">
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-center gap-3">
@@ -171,11 +141,46 @@ const SalePage: React.FC = () => {
                 </Button>
               </Dropdown>
             )}
+            <ButtonFilter
+              filterActive={
+                state.isFilterActive ||
+                statusValues.length !== 2 ||
+                !statusValues.includes(OrderStatus.DRAFT) ||
+                !statusValues.includes(OrderStatus.COMPLETED)
+              }
+              storeIds={state.storeIds}
+              availableStores={getAvailableStores("sale")}
+              onStoreIdsChange={state.pageAction.handleSetStoreIds}
+              sortItems={sortItems}
+              sortValue={{ sortBy: state.sortBy, sortOrder: state.sortOrder }}
+              onSortChange={state.pageAction.handleSortChange}
+              rangerItems={rangerItems}
+              rangerValue={state.ranger}
+              onRangerChange={state.pageAction.handleRangerChange}
+              filterUses={filterUses}
+              onClearFilter={() => {
+                state.pageAction.resetFilter();
+                setStatusValues([OrderStatus.DRAFT, OrderStatus.COMPLETED]);
+              }}
+              enumFilters={[
+                {
+                  label: "Trạng thái",
+                  items: saleStatusItems,
+                  value: statusValues,
+                  onChange: (values: string[]) => {
+                    setStatusValues(values as OrderStatus[]);
+                    state.setPage(1);
+                  },
+                },
+              ]}
+            />
+            <CustomizeColumnButton tableKey={TABLE_KEY} />
             <AddButton title="Thêm đơn bán" onOpenAdd={handlers.handleOpenAdd} />
           </div>
         </div>
         <Panel className="min-w-0 flex-1">
           <SaleTable
+            tableKey={TABLE_KEY}
             dataSource={store.data}
             loading={store.loading}
             pagination={store.pagination}
@@ -183,12 +188,6 @@ const SalePage: React.FC = () => {
             setPage={state.setPage}
             setSize={state.setSize}
             onViewDetail={handlers.handleOpenDetail}
-            onEdit={handlers.handleOpenEdit}
-            onCopy={handlers.handleCopy}
-            onDelete={handlers.handleDelete}
-            onComplete={handlers.handleComplete}
-            onCancel={handlers.handleCancel}
-            onPrint={handlers.handlePrint}
             rowSelection={{
               selectedRowKeys,
               onChange: (keys) => setSelectedRowKeys(keys.filter((key) => key !== "summary")),

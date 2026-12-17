@@ -224,7 +224,7 @@ export const PosPage: React.FC = () => {
           taxValue: order.returnTaxValue,
         },
       );
-      const exchanged = calculateTotals(exchangeLines, order);
+      const exchanged = calculateTotals(exchangeLines, { ...order, vatMode: "order", shippingFee: 0 });
       return {
         ...exchanged,
         totalAmount: exchanged.totalAmount - returned.totalAmount,
@@ -248,8 +248,11 @@ export const PosPage: React.FC = () => {
     [activeOrder, returnLines, type],
   );
   const exchangeTotals = useMemo(
-    () => calculateTotals(exchangeLines, activeOrder || (emptyOrder(type) as CachedOrder)),
-    [activeOrder, exchangeLines, type],
+    () => calculateTotals(exchangeLines, {
+      ...(activeOrder || (emptyOrder(type) as CachedOrder)),
+      ...(isSaleReturn ? { vatMode: "order" as const, shippingFee: 0 } : {}),
+    }),
+    [activeOrder, exchangeLines, type, isSaleReturn],
   );
 
   const updateActive = useCallback(
@@ -398,7 +401,17 @@ export const PosPage: React.FC = () => {
   };
 
   const changePaymentMode = (mode: PaymentMode) => {
-    updateActive({ paymentMode: mode });
+    const paymentDue = Math.abs(Number(totals.totalAmount || 0));
+    const slots = getPaymentSlots(activeOrder);
+    const amountIndex = mode === FundType.BANK ? 1 : 0;
+
+    updateActive({
+      paymentMode: mode,
+      incomeExpenses: slots.map((item, index) => ({
+        ...item,
+        amount: index === amountIndex ? paymentDue : 0,
+      })),
+    });
   };
 
   const handleTransferPaymentCreated = useCallback(
@@ -422,7 +435,7 @@ export const PosPage: React.FC = () => {
   const submit = usePosSubmit({
     type,
     activeOrder,
-    currentStoreId: currentStore?.id,
+    currentStore,
     isReadOnlyReturn,
     returnLines,
     exchangeLines,
@@ -549,6 +562,7 @@ export const PosPage: React.FC = () => {
           </div>
         ) : (
           <PosContent
+            storeId={currentStore.id}
             type={type}
             activeOrder={activeOrder}
             isSaleReturn={isSaleReturn}

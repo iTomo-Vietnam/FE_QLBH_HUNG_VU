@@ -212,7 +212,8 @@ export const apiEndpoint = {
   },
   fundAdjustment: { base: "/fund-adjustment" },
   fundTransfer: { base: "/fund-transfer" },
-  fundBalanceReport: { base: "/fund-balance/report" },
+  fundBalanceReport: { base: "/reports/fund" },
+  reportDashboard: "/reports/dashboard",
   fundBalance: {
     report: "/fund-balance/report",
     transaction: "/fund-balance/transaction",

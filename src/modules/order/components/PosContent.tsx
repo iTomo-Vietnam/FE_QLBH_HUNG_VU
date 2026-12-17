@@ -4,6 +4,7 @@ import type { RefObject } from "react";
 import type { Product } from "@/modules/product/product.model";
 import { ProductGrid } from "@/modules/product/components";
 import type { CachedOrder, PaymentMode, PosOrderType } from "@/shared/stores/orderCache.slice";
+import { calculateLineVat } from "../lineVat";
 import { OrderType } from "../order.model";
 import { OrderProductSelect } from "./OrderProductSelect";
 import { OrderLineTable, PosLine } from "./OrderLineTable";
@@ -13,6 +14,7 @@ import { SaleReturnInvoiceInfo } from "./SaleReturnInvoiceInfo";
 interface Props {
   type: PosOrderType;
   activeOrder: CachedOrder;
+  storeId: string;
   isSaleReturn: boolean;
   isReadOnlyReturn: boolean;
   returnLines: PosLine[];
@@ -46,6 +48,7 @@ interface Props {
 export const PosContent = ({
   type,
   activeOrder,
+  storeId,
   isSaleReturn,
   isReadOnlyReturn,
   returnLines,
@@ -82,6 +85,9 @@ export const PosContent = ({
           <section className="flex min-h-0 flex-1 flex-col bg-[#f5f5f5]">
             <OrderLineTable
               lines={returnLines}
+              lineAmounts={activeOrder.vatMode === "line"
+                ? calculateLineVat(returnLines, activeOrder.returnDiscountType, activeOrder.returnDiscountValue).amounts
+                : undefined}
               minQuantity={0}
               maxQuantity={(line) =>
                 line.maxReturnQuantity === undefined ? undefined : Number(line.maxReturnQuantity)
@@ -115,6 +121,7 @@ export const PosContent = ({
             )}
             <OrderLineTable
               lines={exchangeLines}
+              storeId={storeId}
               readOnly={isReadOnlyReturn}
               onQuantityChange={onExchangeQuantityChange}
               onUnitChange={onExchangeUnitChange}
@@ -145,6 +152,12 @@ export const PosContent = ({
       ) : (
         <OrderLineTable
           lines={lines}
+          storeId={storeId}
+          lineAmounts={activeOrder.vatMode === "line"
+            ? calculateLineVat(lines, activeOrder.discountType, activeOrder.discountValue).amounts
+            : undefined}
+          onTaxRateChange={(id, taxRate) =>
+            updateLines(lines.map(line => line.id === id ? { ...line, taxRate } : line))}
           onQuantityChange={onQuantityChange}
           onUnitChange={onUnitChange}
           onUnitPriceChange={onUnitPriceChange}
