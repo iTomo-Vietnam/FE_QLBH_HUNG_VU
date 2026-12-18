@@ -85,9 +85,15 @@ export const PosContent = ({
           <section className="flex min-h-0 flex-1 flex-col bg-[#f5f5f5]">
             <OrderLineTable
               lines={returnLines}
-              lineAmounts={activeOrder.vatMode === "line"
-                ? calculateLineVat(returnLines, activeOrder.returnDiscountType, activeOrder.returnDiscountValue).amounts
-                : undefined}
+              lineAmounts={
+                activeOrder.vatMode === "line"
+                  ? calculateLineVat(
+                      returnLines,
+                      activeOrder.returnDiscountType,
+                      activeOrder.returnDiscountValue,
+                    ).amounts
+                  : undefined
+              }
               minQuantity={0}
               maxQuantity={(line) =>
                 line.maxReturnQuantity === undefined ? undefined : Number(line.maxReturnQuantity)
@@ -153,11 +159,14 @@ export const PosContent = ({
         <OrderLineTable
           lines={lines}
           storeId={storeId}
-          lineAmounts={activeOrder.vatMode === "line"
-            ? calculateLineVat(lines, activeOrder.discountType, activeOrder.discountValue).amounts
-            : undefined}
+          lineAmounts={
+            activeOrder.vatMode === "line"
+              ? calculateLineVat(lines, activeOrder.discountType, activeOrder.discountValue).amounts
+              : undefined
+          }
           onTaxRateChange={(id, taxRate) =>
-            updateLines(lines.map(line => line.id === id ? { ...line, taxRate } : line))}
+            updateLines(lines.map((line) => (line.id === id ? { ...line, taxRate } : line)))
+          }
           onQuantityChange={onQuantityChange}
           onUnitChange={onUnitChange}
           onUnitPriceChange={onUnitPriceChange}
@@ -167,8 +176,8 @@ export const PosContent = ({
           onRemove={(id) => onQuantityChange(id, 0)}
         />
       )}
-      <div className="flex shrink-0 items-center gap-2 border-t border-dashed border-gray-300 bg-[#f3f7f4] p-2 text-xs text-gray-500">
-        <span>✎</span>
+      <div className="flex shrink-0 items-start gap-2 border-t border-dashed border-gray-300 bg-[#f3f7f4] p-2 text-xs text-gray-500">
+        <span className="leading-6">✎</span>
         <Input.TextArea
           autoSize={{ minRows: 2, maxRows: 3 }}
           value={String(activeOrder.note || "")}

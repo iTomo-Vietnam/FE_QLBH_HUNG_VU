@@ -1,18 +1,15 @@
-import { useQuery } from "@tanstack/react-query";
-import { getData } from "@/shared/api/apiClient";
-import { apiEndpoint } from "@/shared/constants/apiEndpoint";
-import type { User } from "@/shared/base/entity";
-import React, { useEffect, useState } from "react";
+import React, { useEffect } from "react";
 import dayjs from "dayjs";
-import { Checkbox, Form, Input, Modal, Select } from "antd";
+import { Checkbox, Form, Input, Modal } from "antd";
 import { AddUpdateModalProps } from "@/shared/interfaces/common";
 import { AttributeManagerSelect } from "@/modules/attribute/components/Select";
 import { AttributeType } from "@/modules/attribute/attribute.enum";
 import { PartnerSelect } from "@/modules/partner/components/Select";
 import { PartnerType } from "@/modules/partner/partner.model";
 import {
+  AppSelect,
+  AppSwitch,
   DatePickerCustom,
-  FormSection,
   InputMoney,
   Label,
   SubmitButton,
@@ -21,7 +18,13 @@ import { FundSelect } from "@/modules/fund/components";
 import { randomId } from "@/shared/utils/common.util";
 import { formatFormData, parseFormDataDates } from "@/shared/utils/date.util";
 import { setFormErrors } from "@/shared/utils/form.util";
-import { IncomeExpense, IncomeExpenseType, PaymentPartyType, paymentPartyLabels } from "../incomeExpense.model";
+import {
+  IncomeExpense,
+  IncomeExpenseType,
+  PaymentPartyType,
+  paymentPartyLabels,
+} from "../incomeExpense.model";
+import { UserSelect } from "@/modules/user/components/Select";
 
 interface Props extends AddUpdateModalProps<IncomeExpense> {
   type: IncomeExpenseType;
@@ -41,22 +44,8 @@ export const IncomeExpenseAddUpdateModal: React.FC<Props> = ({
   const category = Form.useWatch("category", form);
   const fund = Form.useWatch("fund", form);
   const partner = Form.useWatch("partner", form);
-  const [employeeKeyword, setEmployeeKeyword] = useState("");
-  const { data: employees, isFetching: employeeLoading } = useQuery({
-    queryKey: ["incomeExpensePaymentEmployees", employeeKeyword],
-    enabled: open,
-    queryFn: () => getData<Pick<User, "id" | "name" | "code">[]>(
-      `${apiEndpoint.incomeExpense.base}/payment-employees`,
-      { keyword: employeeKeyword },
-    ),
-  });
-  const employeeOptions = (employees?.data ?? []).map(employee => ({
-    value: employee.id,
-    label: employee.code ? `${employee.name} · ${employee.code}` : employee.name,
-  }));
-  if (editData?.paymentEmployee && !employeeOptions.some(option => option.value === editData.paymentEmployeeId)) {
-    employeeOptions.unshift({ value: editData.paymentEmployee.id, label: editData.paymentEmployee.name });
-  }
+  const paymentEmployee = Form.useWatch("paymentEmployee", form);
+
   const party = Form.useWatch("paymentPartyType", form) ?? PaymentPartyType.OTHER;
   const isPartner = party === PaymentPartyType.CUSTOMER || party === PaymentPartyType.SUPPLIER;
   const id = editData?.id || randomId();
@@ -73,15 +62,20 @@ export const IncomeExpenseAddUpdateModal: React.FC<Props> = ({
       partner: _partner,
       ...formValues
     } = values as IncomeExpense & Record<string, unknown>;
-    const payload = formatFormData({ ...formValues, partnerId: isPartner ? formValues.partnerId : null,
+    const payload = formatFormData({
+      ...formValues,
+      partnerId: isPartner ? formValues.partnerId : null,
       affectsDebt: isPartner && Boolean(formValues.affectsDebt),
-      paymentEmployeeId: formValues.paymentEmployeeId || null, id, tempId: id, type } as IncomeExpense);
+      paymentEmployeeId: formValues.paymentEmployeeId || null,
+      id,
+      tempId: id,
+      type,
+    } as IncomeExpense);
     if (editData) onEdit?.(payload);
     else onAdd?.(payload);
   };
   const handleClose = () => {
     form.resetFields();
-    setEmployeeKeyword("");
     onClose();
   };
 
@@ -157,51 +151,75 @@ export const IncomeExpenseAddUpdateModal: React.FC<Props> = ({
           <InputMoney notRightAlign min={1} />
         </Form.Item>
         <Form.Item name="paymentPartyType" label={<Label title="Đối tượng thu chi" />}>
-          <Select
+          <AppSelect
             disabled={isOrderLinked}
             options={Object.entries(paymentPartyLabels).map(([value, label]) => ({ value, label }))}
             onChange={(value: PaymentPartyType) => {
               form.setFieldsValue({
                 partnerId: null,
                 partner: null,
-                affectsDebt: value === PaymentPartyType.CUSTOMER || value === PaymentPartyType.SUPPLIER,
+                affectsDebt:
+                  value === PaymentPartyType.CUSTOMER || value === PaymentPartyType.SUPPLIER,
               });
             }}
           />
         </Form.Item>
-        {isPartner && (
-          <Form.Item name="partnerId" label={<Label title={paymentPartyLabels[party]} required />}
-            rules={[{ required: true, message: "Vui lòng chọn đối tác" }]}>
-            <PartnerSelect
-              key={party}
-              query={{ types: [party === PaymentPartyType.CUSTOMER ? PartnerType.CUSTOMER : PartnerType.SUPPLIER] }}
-              defaultData={partner}
-              onChangeData={(value) => form.setFieldValue("partner", value || null)}
-              disabled={isOrderLinked}
-            />
-          </Form.Item>
-        )}
-        <Form.Item name="partner" hidden />
-        <Form.Item name="affectsDebt" valuePropName="checked">
-          <Checkbox disabled={!isPartner || isOrderLinked}>Tính công nợ</Checkbox>
-        </Form.Item>
         <Form.Item
-          name="paymentEmployeeId"
-          label={<Label title="Nhân viên thanh toán" required={party === PaymentPartyType.EMPLOYEE} />}
-          rules={[{ required: party === PaymentPartyType.EMPLOYEE, message: "Vui lòng chọn nhân viên" }]}
+          name="partnerId"
+          label={<Label title={paymentPartyLabels[party]} required />}
+          rules={[
+            {
+              required: party === PaymentPartyType.CUSTOMER || party === PaymentPartyType.SUPPLIER,
+              message: "Vui lòng chọn đối tác",
+            },
+          ]}
+          hidden={party !== PaymentPartyType.CUSTOMER && party !== PaymentPartyType.SUPPLIER}
         >
-          <Select
-            showSearch
-            allowClear
-            filterOption={false}
-            loading={employeeLoading}
-            onSearch={setEmployeeKeyword}
-            options={employeeOptions}
-            placeholder="Chọn nhân viên thanh toán"
+          <PartnerSelect
+            key={party}
+            query={{
+              types: [
+                party === PaymentPartyType.CUSTOMER ? PartnerType.CUSTOMER : PartnerType.SUPPLIER,
+              ],
+            }}
+            defaultData={partner}
+            onChangeData={(value) => form.setFieldValue("partner", value || null)}
+            disabled={isOrderLinked}
           />
         </Form.Item>
-        <Form.Item name="payerName" label={<Label title="Tên người thanh toán" />}>
+        <Form.Item name="partner" hidden />
+
+        <Form.Item
+          name="paymentEmployeeId"
+          label={<Label title="Nhân viên" required={party === PaymentPartyType.EMPLOYEE} />}
+          rules={[
+            { required: party === PaymentPartyType.EMPLOYEE, message: "Vui lòng chọn nhân viên" },
+          ]}
+          hidden={party !== PaymentPartyType.EMPLOYEE}
+        >
+          <UserSelect
+            defaultData={paymentEmployee}
+            onChangeData={(value) => form.setFieldValue("paymentEmployee", value || null)}
+          />
+        </Form.Item>
+        <Form.Item name="paymentEmployee" hidden />
+
+        <Form.Item
+          name="payerName"
+          label={<Label title="Tên người thanh toán" />}
+          hidden={party !== PaymentPartyType.OTHER}
+        >
           <Input maxLength={255} />
+        </Form.Item>
+        <Form.Item
+          name="affectsDebt"
+          valuePropName="checked"
+          label={<Label title="Tính công nợ" />}
+        >
+          <AppSwitch
+            disabled={party !== PaymentPartyType.CUSTOMER && party !== PaymentPartyType.SUPPLIER}
+            label="Tính vào công nợ đối tác"
+          />
         </Form.Item>
         <Form.Item name="description" label={<Label title="Nội dung" />}>
           <Input.TextArea disabled={isOrderLinked} autoSize={{ minRows: 2, maxRows: 4 }} />

@@ -3,7 +3,7 @@ import { VatDebtAdjustment } from "./vatDebtAdjustment.model";
 
 interface VatDebtAdjustmentHandlersInput {
   update?: (data: Partial<VatDebtAdjustment>, opts?: any) => void;
-  remove?: (id: string) => void;
+  remove?: (id: string, opts?: { onSuccess?: () => void }) => void;
   getById?: (id: string, opts?: { onSuccess?: (data: VatDebtAdjustment | null) => void }) => void;
   setOpen: (open: boolean) => void;
   setOpenDetail: (open: boolean) => void;
@@ -52,7 +52,12 @@ export function useVatDebtAdjustmentHandlers({
           okText: "Xóa",
           okButtonProps: { danger: true },
           cancelText: "Hủy",
-          onOk: () => remove(record.id),
+          onOk: () => remove(record.id, {
+            onSuccess: () => {
+              setOpenDetail(false);
+              setRowData(undefined);
+            },
+          }),
         })
     : undefined;
 

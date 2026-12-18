@@ -9,7 +9,7 @@ type InventoryAdjustmentMutation = (
 interface InventoryAdjustmentHandlersInput {
   create?: InventoryAdjustmentMutation;
   update?: InventoryAdjustmentMutation;
-  remove?: (id: string) => void;
+  remove?: (id: string, opts?: { onSuccess?: () => void }) => void;
   getById?: (
     id: string,
     opts?: { onSuccess?: (data: InventoryAdjustment | null) => void },
@@ -87,7 +87,15 @@ export function useInventoryAdjustmentHandlers({
       }
     : undefined;
 
-  const handleDelete = remove ? (record: InventoryAdjustment) => remove(record.id) : undefined;
+  const handleDelete = remove
+    ? (record: InventoryAdjustment) =>
+        remove(record.id, {
+          onSuccess: () => {
+            setOpenDetail(false);
+            setRowData(undefined);
+          },
+        })
+    : undefined;
 
   return {
     handleCopy,

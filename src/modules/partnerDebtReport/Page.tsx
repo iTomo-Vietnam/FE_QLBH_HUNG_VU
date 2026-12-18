@@ -44,7 +44,7 @@ export const PartnerDebtReportPage: React.FC<{ fixedSide?: DebtSide }> = ({ fixe
     pageAction,
   } = usePageState<PartnerDebtReport>({
     sortBy: "name",
-    sortOrder: SortOrder.DESC,
+    sortOrder: SortOrder.ASC,
     filterUses,
     size: 20,
   });
@@ -98,24 +98,27 @@ export const PartnerDebtReportPage: React.FC<{ fixedSide?: DebtSide }> = ({ fixe
   return (
     <div className="flex flex-col h-full w-full gap-1">
       <div className="flex justify-between items-start gap-3">
-        {!fixedSide && <Radio.Group
-          value={side}
-          onChange={(e) => handleSideChange(e.target.value)}
-          options={debtSideOptions}
-          optionType="button"
-          buttonStyle="solid"
-        />}
-        <div className="flex flex-wrap items-center gap-3">
-          <StoreUncontrolledMultipleSelect
-            value={storeIds}
-            options={availableStores}
-            onChange={(ids) => { setStoreIds(ids); setPageReport(1); }}
-            className="w-56"
-            placeholder="Chọn chi nhánh"
-          />
-          <ReportExcelButton url={apiEndpoint.partnerDebt.report} title={side === DebtSide.RECEIVABLE ? "Nợ phải thu" : "Nợ phải trả"}
-            params={{ keyword, startAt, endAt, side, storeIds, sortBy, sortOrder, ...filter, ...ranger }} />
-          <CustomizeColumnButton tableKey="partner-debt-report-table" />
+        <StoreUncontrolledMultipleSelect
+          value={storeIds}
+          options={availableStores}
+          onChange={(ids) => {
+            setStoreIds(ids);
+            setPageReport(1);
+          }}
+          className="!w-80"
+          placeholder="Chọn chi nhánh"
+        />
+
+        <div className="flex items-center gap-3">
+          {!fixedSide && (
+            <Radio.Group
+              value={side}
+              onChange={(e) => handleSideChange(e.target.value)}
+              options={debtSideOptions}
+              optionType="button"
+              buttonStyle="solid"
+            />
+          )}
           <SearchInput value={keyword} onSearch={pageAction.handleSearch} maxWidth={480} />
           <DateRangeFilter
             startDate={startAt}
@@ -132,6 +135,22 @@ export const PartnerDebtReportPage: React.FC<{ fixedSide?: DebtSide }> = ({ fixe
             onRangerChange={pageAction.handleRangerChange}
             filterUses={filterUses}
             onClearFilter={pageAction.resetFilter}
+          />
+          <CustomizeColumnButton tableKey="partner-debt-report-table" />
+          <ReportExcelButton
+            url={apiEndpoint.partnerDebt.report}
+            title={side === DebtSide.RECEIVABLE ? "Nợ phải thu" : "Nợ phải trả"}
+            params={{
+              keyword,
+              startAt,
+              endAt,
+              side,
+              storeIds,
+              sortBy,
+              sortOrder,
+              ...filter,
+              ...ranger,
+            }}
           />
         </div>
       </div>

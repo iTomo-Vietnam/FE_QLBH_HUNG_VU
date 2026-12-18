@@ -1,6 +1,6 @@
 import { CustomizeColumnButton } from "@/shared/components/table";
 import React from "react";
-import { AddButton, Panel, ButtonFilter, SearchInput } from "@/shared/components";
+import { AddButton, Panel, ButtonFilter, SearchInput, DateRangeFilter } from "@/shared/components";
 import { usePageState } from "@/shared/hooks/usePageState";
 import { checkSelection } from "@/shared/utils/common.util";
 import { SortOrder } from "@/shared/constants/enum";
@@ -20,6 +20,8 @@ export const TransferNotePage: React.FC = () => {
     keyword,
     page,
     size,
+    startAt,
+    endAt,
     sortBy,
     sortOrder,
     filter,
@@ -36,7 +38,7 @@ export const TransferNotePage: React.FC = () => {
     pageAction,
   } = usePageState<TransferNote>({ sortBy: "occurredAt", sortOrder: SortOrder.DESC, filterUses });
   const store = useTransferNoteStore(
-    { keyword, page, size, sortBy, sortOrder, reload, ...filter, ...ranger },
+    { keyword, page, size, sortBy, sortOrder, reload, startAt, endAt, ...filter, ...ranger },
     pageAction.handleClose,
   );
   const handlers = useTransferNoteHandlers({
@@ -46,6 +48,7 @@ export const TransferNotePage: React.FC = () => {
     setOpen,
     setOpenDetail,
     setRowData,
+    create: store.create,
   });
 
   return (
@@ -54,6 +57,11 @@ export const TransferNotePage: React.FC = () => {
         <div className="flex items-center justify-between gap-3">
           <SearchInput value={keyword} onSearch={pageAction.handleSearch} maxWidth={300} />
           <div className="flex shrink-0 items-center gap-2">
+            <DateRangeFilter
+              startDate={startAt}
+              endDate={endAt}
+              onRangeChange={pageAction.handleDateRangerChange}
+            />
             <ButtonFilter
               filterActive={isFilterActive}
               sortItems={sortItems}
@@ -66,10 +74,7 @@ export const TransferNotePage: React.FC = () => {
               onClearFilter={pageAction.resetFilter}
             />
             <CustomizeColumnButton tableKey="transfer-note-table" />
-            <AddButton
-              title="Thêm ghi chú"
-              onOpenAdd={store.create ? handlers.handleOpenAdd : undefined}
-            />
+            <AddButton title="Thêm ghi chú" onOpenAdd={handlers.handleOpenAdd} />
           </div>
         </div>
         <Panel className="min-w-0 flex-1 p-1">

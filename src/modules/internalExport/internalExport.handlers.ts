@@ -9,7 +9,7 @@ type InternalExportMutation = (
 interface InternalExportHandlersInput {
   create?: InternalExportMutation;
   update?: InternalExportMutation;
-  remove?: (id: string) => void;
+  remove?: (id: string, opts?: { onSuccess?: () => void }) => void;
   getById?: (
     id: string,
     opts?: { onSuccess?: (data: InternalExport | null) => void },
@@ -58,7 +58,15 @@ export function useInternalExportHandlers({
       setOpenDetail(true);
     });
 
-  const handleDelete = remove ? (record: InternalExport) => remove(record.id) : undefined;
+  const handleDelete = remove
+    ? (record: InternalExport) =>
+        remove(record.id, {
+          onSuccess: () => {
+            setOpenDetail(false);
+            setRowData(undefined);
+          },
+        })
+    : undefined;
 
   const handleCopy = create
     ? (record: InternalExport) =>

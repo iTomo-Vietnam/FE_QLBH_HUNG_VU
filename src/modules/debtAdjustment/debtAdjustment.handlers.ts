@@ -5,7 +5,7 @@ import { DebtAdjustment } from "./debtAdjustment.model";
 interface DebtAdjustmentHandlersInput {
   create?: (...args: any[]) => void;
   update?: (data: Partial<DebtAdjustment>, opts?: any) => void;
-  remove?: (id: string) => void;
+  remove?: (id: string, opts?: { onSuccess?: () => void }) => void;
   getById?: (id: string, opts?: { onSuccess?: (data: DebtAdjustment | null) => void }) => void;
   setOpen: (open: boolean) => void;
   setOpenDetail: (open: boolean) => void;
@@ -64,7 +64,12 @@ export function useDebtAdjustmentHandlers({
           okText: "Xóa",
           okButtonProps: { danger: true },
           cancelText: "Hủy",
-          onOk: () => remove(record.id),
+          onOk: () => remove(record.id, {
+            onSuccess: () => {
+              setOpenDetail(false);
+              setRowData(undefined);
+            },
+          }),
         })
     : undefined;
 

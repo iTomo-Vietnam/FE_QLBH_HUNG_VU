@@ -41,7 +41,7 @@ export const InventoryPage: React.FC = () => {
     pageAction,
   } = usePageState<InventoryReport>({
     sortBy: "name",
-    sortOrder: SortOrder.DESC,
+    sortOrder: SortOrder.ASC,
     filterUses,
     size: 20,
   });
@@ -85,36 +85,38 @@ export const InventoryPage: React.FC = () => {
 
   return (
     <div className="flex gap-3 w-full h-full">
-
       <div className="flex flex-col h-full min-w-0 flex-1 gap-3">
         <div className="flex justify-between items-start gap-3">
-          <div className="flex flex-wrap items-center gap-3">
-            <CustomizeColumnButton tableKey="inventory-report-table" />
-          <SearchInput value={keyword} onSearch={pageAction.handleSearch} maxWidth={480} />
-      <ButtonFilter
-        filterActive={isFilterActive}
-        sortItems={sortItems}
-        sortValue={{ sortBy, sortOrder }}
-        onSortChange={pageAction.handleSortChange}
-        rangerItems={rangerItems}
-        rangerValue={ranger}
-        onRangerChange={pageAction.handleRangerChange}
-        filterUses={filterUses}
-        onClearFilter={pageAction.resetFilter}
-      />
+          <StoreUncontrolledMultipleSelect
+            value={storeIds}
+            options={availableStores}
+            onChange={(ids) => {
+              setStoreIds(ids);
+              setPageReport(1);
+            }}
+            placeholder="Tất cả chi nhánh"
+            className="!w-80"
+            maxTagCount="responsive"
+          />
+          <div className="flex items-center gap-3">
+            <SearchInput value={keyword} onSearch={pageAction.handleSearch} maxWidth={480} />
             <DateRangeFilter
               startDate={startAt}
               endDate={endAt}
               onRangeChange={pageAction.handleDateRangerChange}
             />
-            <StoreUncontrolledMultipleSelect
-              value={storeIds}
-              options={availableStores}
-              onChange={(ids) => { setStoreIds(ids); setPageReport(1); }}
-              placeholder="Tất cả chi nhánh"
-              className="min-w-[220px]"
-              maxTagCount="responsive"
+            <ButtonFilter
+              filterActive={isFilterActive}
+              sortItems={sortItems}
+              sortValue={{ sortBy, sortOrder }}
+              onSortChange={pageAction.handleSortChange}
+              rangerItems={rangerItems}
+              rangerValue={ranger}
+              onRangerChange={pageAction.handleRangerChange}
+              filterUses={filterUses}
+              onClearFilter={pageAction.resetFilter}
             />
+            <CustomizeColumnButton tableKey="inventory-report-table" />
           </div>
         </div>
         <Panel>

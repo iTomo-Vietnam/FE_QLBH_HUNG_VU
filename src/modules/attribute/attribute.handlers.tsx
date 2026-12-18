@@ -66,7 +66,12 @@ export function useAttributeHandlers({
             okText: "Xóa",
             okButtonProps: { danger: true },
             cancelText: "Hủy",
-            onOk: () => remove(r.id),
+            onOk: () => remove(r.id, {
+              onSuccess: () => {
+                setOpenDetail?.(false);
+                setRowData(undefined);
+              },
+            }),
           });
         }
       : undefined,

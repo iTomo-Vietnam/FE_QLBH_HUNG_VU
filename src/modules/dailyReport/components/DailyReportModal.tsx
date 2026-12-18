@@ -8,11 +8,7 @@ import { DailyReportOrdersTable } from "./DailyReportOrdersTable";
 import { DailyReportSummary } from "./DailyReportSummary";
 import { DailyReportTransferPanel } from "./DailyReportTransferPanel";
 import { PaymentDetailModal } from "./PaymentDetailModal";
-import {
-  DailyReportModalProps,
-  Highlight,
-  ReportRowRefs,
-} from "./dailyReportModal.types";
+import { DailyReportModalProps, Highlight, ReportRowRefs } from "./dailyReportModal.types";
 import {
   cashFlowKey,
   hasPayment,
@@ -74,7 +70,10 @@ export const DailyReportModal: React.FC<DailyReportModalProps> = ({ open, onClos
     rowsToCheck: typeof expenses,
     type: FundType,
     kind: "expense" | "debt",
-  ) => rowsToCheck.filter((row) => incomeExpenseAmount(row, type) > 0.009).map((row) => cashFlowKey(kind, row));
+  ) =>
+    rowsToCheck
+      .filter((row) => incomeExpenseAmount(row, type) > 0.009)
+      .map((row) => cashFlowKey(kind, row));
 
   const setPaymentFormulaHighlight = (cardKey: string, type: FundType) => {
     setHighlight({
@@ -209,7 +208,7 @@ export const DailyReportModal: React.FC<DailyReportModalProps> = ({ open, onClos
       footer={null}
     >
       <div className="flex h-full min-h-0 flex-col overflow-hidden">
-        <div className="grid min-h-0 flex-1 grid-cols-1 gap-3 overflow-y-auto pr-1 xl:grid-cols-2 2xl:overflow-hidden">
+        <div className="grid min-h-0 flex-1 grid-cols-1 gap-3 overflow-y-auto pr-1 xl:grid-cols-[minmax(0,3fr)_minmax(460px,2fr)] 2xl:overflow-hidden">
           <section className="flex min-h-[600px] min-w-0 flex-col">
             <div className="mb-2 flex shrink-0 items-center justify-between gap-2 px-1">
               <div>

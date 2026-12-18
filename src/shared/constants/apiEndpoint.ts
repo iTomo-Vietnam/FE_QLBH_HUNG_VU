@@ -32,12 +32,63 @@ export const apiEndpoint = {
     saleProfitMetrics: "/analysis/sale/profit/metrics",
     saleProfitCostStructure: "/analysis/sale/profit/cost-structure",
     saleProfitEffectiveness: "/analysis/sale/profit/effectiveness",
+
     productOverview: "/analysis/product/overview",
+
+    productMetrics: "/analysis/product/overview/metrics",
+
+    topProducts: "/analysis/product/overview/top-products", // Top 10 products
+    topCategories: "/analysis/product/overview/top-categories", // Top 10 categories
+
     productInventory: "/analysis/product/inventory",
     productClassification: "/analysis/product/classification",
     customerOverview: "/analysis/customer/overview",
     customerClassification: "/analysis/customer/classification",
     receivable: "/analysis/effectiveness/receivable",
+
+    // TODO: API mới
+    sale: {
+      overview: {
+        metrics: "/analysis/sale/overview/metrics",
+        businessIndicator: "/analysis/sale/overview/business-indicator",
+        topStores: "/analysis/sale/overview/top-stores",
+        topProducts: "/analysis/sale/overview/top-products",
+        topProductGroups: "/analysis/sale/overview/top-product-groups",
+        topCustomerGroups: "/analysis/sale/overview/top-customer-groups",
+      },
+      profit: {
+        metrics: "/analysis/sale/profit/metrics",
+        costStructure: "/analysis/sale/profit/cost-structure",
+        effectiveness: "/analysis/sale/profit/effectiveness",
+      },
+    },
+
+    product: {
+      overview: {
+        metrics: "/analysis/product/overview/metrics",
+        topProducts: "/analysis/product/overview/top-products",
+        topGroup: "/analysis/product/overview/top-group",
+      },
+      inventory: {
+        metrics: "/analysis/product/inventory/metrics",
+        topProducts: "/analysis/product/inventory/top-products",
+        topGroup: "/analysis/product/inventory/top-group",
+      },
+    },
+
+    customer: {
+      overview: {
+        metrics: "/analysis/customer/overview/metrics",
+        flow: "/analysis/customer/overview/flowby-date",
+        revenue: "/analysis/customer/overview/revenue",
+      },
+      debt: {
+        metrics: "/analysis/customer/debt/metrics",
+        fluctuation: "/analysis/customer/debt/fluctuation",
+        statisticsByDays: "/analysis/customer/debt/statistics-by-days",
+        topCustomers: "/analysis/customer/debt/top-customers",
+      },
+    },
   },
   organization: {
     base: "/organization",

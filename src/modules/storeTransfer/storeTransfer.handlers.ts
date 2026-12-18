@@ -18,7 +18,7 @@ type StoreTransferMutation = (
 interface StoreTransferHandlersInput {
   create?: StoreTransferMutation;
   update?: StoreTransferMutation;
-  remove?: (id: string) => void;
+  remove?: (id: string, opts?: { onSuccess?: () => void }) => void;
   getById?: (id: string, opts?: { onSuccess?: (data: StoreTransfer | null) => void }) => void;
   exportTransfer?: (id: string) => Promise<void>;
   importTransfer?: (id: string) => Promise<void>;
@@ -99,7 +99,15 @@ export function useStoreTransferHandlers({
       }
     : undefined;
 
-  const handleDelete = remove ? (record: StoreTransfer) => remove(record.id) : undefined;
+  const handleDelete = remove
+    ? (record: StoreTransfer) =>
+        remove(record.id, {
+          onSuccess: () => {
+            setOpenDetail(false);
+            setRowData(undefined);
+          },
+        })
+    : undefined;
 
   const handleExport = exportTransfer
     ? (record: StoreTransfer) => {
@@ -109,7 +117,7 @@ export function useStoreTransferHandlers({
           content: "Xác nhận đã xuất hàng khỏi kho chuyển?",
           okText: "Xác nhận",
           cancelText: "Đóng",
-          onOk: () => exportOnce(record.id),
+          onOk: () => exportOnce(record.id).then(() => handleOpenDetail(record)),
         });
       }
     : undefined;
@@ -122,7 +130,7 @@ export function useStoreTransferHandlers({
           content: "Xác nhận đã nhập hàng vào kho nhận?",
           okText: "Xác nhận",
           cancelText: "Đóng",
-          onOk: () => importTransfer(record.id),
+          onOk: () => importTransfer(record.id).then(() => handleOpenDetail(record)),
         });
       }
     : undefined;
@@ -136,7 +144,7 @@ export function useStoreTransferHandlers({
           okText: "Hủy phiếu",
           okButtonProps: { danger: true },
           cancelText: "Đóng",
-          onOk: () => cancelTransfer(record.id),
+          onOk: () => cancelTransfer(record.id).then(() => handleOpenDetail(record)),
         });
       }
     : undefined;

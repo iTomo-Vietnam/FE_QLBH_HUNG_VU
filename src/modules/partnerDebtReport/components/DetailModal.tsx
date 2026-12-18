@@ -12,7 +12,7 @@ import { PaginationProps, SummaryData } from "@/shared/interfaces/api";
 import { CLASSNAME } from "@/shared/constants/ui";
 import { formatMoney } from "@/shared/utils/number.util";
 import { formatDateDDMMYYYY } from "@/shared/utils/date.util";
-import { DateRangeFilter } from "@/shared/components";
+import { AppSelect, DateRangeFilter } from "@/shared/components";
 import { PartnerCardLite } from "@/modules/partner";
 import { useGlobalData } from "@/shared/hooks/useGlobalData";
 import { CustomPagination } from "@/shared/components";
@@ -58,7 +58,7 @@ export const DetailPartnerDebtReportModal: React.FC<Props> = ({
   onClose,
 }) => {
   const [data, setData] = useState<any[]>([]);
-
+  const refTypes = Object.values(PartnerDebtRefType);
   const { isMobile } = useGlobalData();
 
   useEffect(() => {
@@ -184,15 +184,27 @@ export const DetailPartnerDebtReportModal: React.FC<Props> = ({
     >
       <div className="flex flex-col h-full gap-3">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-          <ReportExcelButton url={apiEndpoint.partnerDebt.transaction} detail title={`${debtSideMap[side]} - ${partner.name}`}
-            params={{ partnerId: partner.id, side, startAt, endAt, refType, storeIds }} />
+          <ReportExcelButton
+            url={apiEndpoint.partnerDebt.transaction}
+            detail
+            title={`${debtSideMap[side]} - ${partner.name}`}
+            params={{ partnerId: partner.id, side, startAt, endAt, refType, storeIds }}
+          />
           <div className="w-full sm:w-96">
             <PartnerCardLite item={partner} />
           </div>
           <div className="flex flex-col gap-1">
             <span className="text-xs text-primary">LỌC THEO</span>
             {/* Ref type Filter */}
-            <RefTypeFilter refType={refType} setRefType={setRefType} />
+            {/* <RefTypeFilter refType={refType} setRefType={setRefType} /> */}
+            <AppSelect
+              value={refType}
+              onChange={(value) => setRefType?.(value)}
+              options={refTypes.map((type) => ({
+                label: partnerDebtRefTypeMap[type] || type,
+                value: type,
+              }))}
+            />
           </div>
           <div className="flex flex-col gap-1">
             <span className="text-xs text-primary">THỜI GIAN THỰC HIỆN</span>

@@ -6,6 +6,8 @@ import { formatDateTimeDDMMYYYY } from "@/shared/utils/date.util";
 import { formatMoney, formatQuantity } from "@/shared/utils/number.util";
 import { getMainFile } from "@/shared/utils/file.util";
 import { Product } from "../../product.model";
+import { useGlobalData } from "@/shared/hooks";
+import { collectLocations } from "../../product.util";
 
 const SummaryCard: React.FC<{
   label: string;
@@ -68,11 +70,13 @@ const ProductPriceHistoryList: React.FC<{ data: Product }> = ({ data }) => {
 };
 
 export const InfoTab: React.FC<{ data: Product }> = ({ data }) => {
+  const { currentStore } = useGlobalData();
   const stockMetadata = data.stockMetadata;
   const stocksByStore = Object.entries(stockMetadata?.byStore || {});
   const storeNameById = new Map(
     (data.storeProducts || []).map((item) => [item.storeId, item.store?.name || item.storeId]),
   );
+  const locations = collectLocations(data, currentStore?.id);
 
   return (
     <div className="flex flex-col gap-4 pt-2">
@@ -94,35 +98,17 @@ export const InfoTab: React.FC<{ data: Product }> = ({ data }) => {
           </div>
 
           <div className="min-w-0 flex-1">
-            <div className="mb-4 flex items-center gap-3">
-              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-500">
-                <CubeIcon className="h-6 w-6" />
-              </div>
-              <div className="min-w-0">
-                <h3 className="truncate text-lg font-bold text-gray-800">{data.name}</h3>
-                <Tag color="blue" className="font-mono text-xs">
-                  {data.code}
-                </Tag>
-              </div>
-            </div>
-
             <div className="grid grid-cols-1 md:grid-cols-2">
-              <InfoField label="Mã hàng hóa">
-                <span className="font-mono text-blue-600">{data.code}</span>
-              </InfoField>
-              <InfoField label="Mã vạch">
-                <span className="font-mono">{data.barcode}</span>
-              </InfoField>
               <InfoField label="Nhóm">{data.group?.name || data.groupId}</InfoField>
               <InfoField label="Thương hiệu">{data.brand?.name || data.brandId}</InfoField>
               <InfoField label="Đơn vị cơ bản">{data.baseUnit?.name || data.baseUnitId}</InfoField>
               <InfoField label="Giá bán">
                 {formatMoney(data.salePrice) || "0"} / {data.baseUnit?.name || "ĐVT"}
               </InfoField>
-              <InfoField label="Trọng lượng">
-                {data.weight == null
-                  ? undefined
-                  : `${formatQuantity(data.weight) || "0"} ${data.weightUnit || ""}`}
+              <InfoField label="Vị trí" className="col-span-2">
+                {locations.map((location) => location.name).join(", ") || (
+                  <span className="text-secondary italic">Chưa thiết lập</span>
+                )}
               </InfoField>
             </div>
           </div>
@@ -138,7 +124,7 @@ export const InfoTab: React.FC<{ data: Product }> = ({ data }) => {
         <span>{data.note || <span className="text-secondary italic">Không có ghi chú</span>}</span>
       </section>
 
-      <section className="rounded-xl border border-gray-100 bg-white p-5">
+      {/* <section className="rounded-xl border border-gray-100 bg-white p-5">
         <h3 className="mb-3 text-sm font-semibold text-gray-700">Tồn kho hiện tại</h3>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <SummaryCard
@@ -177,7 +163,7 @@ export const InfoTab: React.FC<{ data: Product }> = ({ data }) => {
           </div>
         )}
         {!stockMetadata && <Empty className="py-6" description="Chưa có dữ liệu tồn kho" />}
-      </section>
+      </section> */}
 
       <section className="rounded-xl border border-gray-100 bg-white p-5">
         <h3 className="mb-3 text-sm font-semibold text-gray-700">Đơn vị quy đổi</h3>

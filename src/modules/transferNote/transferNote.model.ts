@@ -32,7 +32,7 @@ export interface TransferNote extends Entity {
 }
 
 export const sortItems: SortItem[] = [
-  { label: "Giờ", value: "occurredAt", ascLabel: "Mới nhất", descLabel: "Cũ nhất" },
+  { label: "Thời gian", value: "occurredAt", ascLabel: "Mới nhất", descLabel: "Cũ nhất" },
   { label: "Số phiếu đối soát", value: "referenceCode", ascLabel: "A → Z", descLabel: "Z → A" },
   { label: "Thống kê", value: "amount", ascLabel: "Tăng dần", descLabel: "Giảm dần" },
 ];

@@ -1,18 +1,17 @@
 import { checkCanPermission } from "@/shared/utils/permission.util";
 import React from "react";
-import { Button, Descriptions, Modal, Tag } from "antd";
+import { Button, Descriptions, Modal } from "antd";
 import { DetailModalProps } from "@/shared/interfaces/common";
 import { formatDateTimeDDMMYYYY } from "@/shared/utils/date.util";
 import { formatMoney } from "@/shared/utils/number.util";
 import {
   IncomeExpense,
-  IncomeExpenseStatus,
   IncomeExpenseType,
-  incomeExpenseStatusMap,
   PaymentPartyType,
   paymentPartyLabels,
-  incomeExpenseTypeMap,
 } from "../incomeExpense.model";
+import { getPayerInfo } from "../incomeExpense.util";
+import { IncomeExpenseStatusTag, IncomeExpenseTypeTag } from "./Tag";
 
 export const IncomeExpenseDetailModal: React.FC<DetailModalProps<IncomeExpense>> = ({
   open,
@@ -23,41 +22,29 @@ export const IncomeExpenseDetailModal: React.FC<DetailModalProps<IncomeExpense>>
 }) => {
   if (!data) return null;
   const isIncome = data.type === IncomeExpenseType.INCOME;
+  const payerInfo = getPayerInfo(data);
   return (
     <Modal
       open={open}
       centered
       destroyOnClose
       footer={null}
+      width={600}
       title={`Chi tiết ${isIncome ? "phiếu thu" : "phiếu chi"} ${data.code || ""}`}
       onCancel={onClose}
     >
-      <Descriptions bordered size="small" column={1}>
+      <Descriptions bordered size="small" column={1} labelStyle={{ width: 160 }}>
         <Descriptions.Item label="Loại">
-          <Tag color={isIncome ? "success" : "error"}>
-            {incomeExpenseTypeMap[data.type] || data.type}
-          </Tag>
+          <IncomeExpenseTypeTag value={data.type} />
         </Descriptions.Item>
         <Descriptions.Item label="Trạng thái">
-          <Tag
-            color={
-              data.status === IncomeExpenseStatus.COMPLETED
-                ? "success"
-                : data.status === IncomeExpenseStatus.CANCELED
-                  ? "error"
-                  : "warning"
-            }
-          >
-            {incomeExpenseStatusMap[data.status] || data.status}
-          </Tag>
+          <IncomeExpenseStatusTag value={data.status} />
         </Descriptions.Item>
         <Descriptions.Item label="Thời gian">
           {formatDateTimeDDMMYYYY(data.occurredAt)}
         </Descriptions.Item>
         <Descriptions.Item label="Số tiền">
-          <span
-            className={isIncome ? "font-semibold text-emerald-600" : "font-semibold text-red-600"}
-          >
+          <span className={isIncome ? "font-semibold text-blue-600" : "font-semibold text-red-600"}>
             {formatMoney(data.amount)}
           </span>
         </Descriptions.Item>
@@ -67,19 +54,22 @@ export const IncomeExpenseDetailModal: React.FC<DetailModalProps<IncomeExpense>>
         <Descriptions.Item label={isIncome ? "Danh mục thu" : "Danh mục chi"}>
           {data.category?.name || data.categorySnapshot?.name || "—"}
         </Descriptions.Item>
-        <Descriptions.Item label="Đối tượng thu chi">{paymentPartyLabels[data.paymentPartyType ?? PaymentPartyType.OTHER]}</Descriptions.Item>
-        <Descriptions.Item label="Tính công nợ">{data.affectsDebt ? "Có" : "Không"}</Descriptions.Item>
-        <Descriptions.Item label="Nhân viên thanh toán">{data.paymentEmployee?.name || "—"}</Descriptions.Item>
-        <Descriptions.Item label="Tên người thanh toán">{data.payerName || "—"}</Descriptions.Item>
-        <Descriptions.Item label="Đối tác">
-          {data.partner?.name || data.partnerSnapshot?.name || "—"}
+        <Descriptions.Item label="Đối tượng thu chi">
+          {paymentPartyLabels[data.paymentPartyType ?? PaymentPartyType.OTHER]}
+        </Descriptions.Item>
+        <Descriptions.Item label="Mã đối tượng">{payerInfo?.code || "—"}</Descriptions.Item>
+        <Descriptions.Item label="Họ tên">{payerInfo?.name || "—"}</Descriptions.Item>
+        <Descriptions.Item label="Tính công nợ">
+          {data.affectsDebt ? "Có" : "Không"}
         </Descriptions.Item>
         <Descriptions.Item label="Nội dung">{data.description || "—"}</Descriptions.Item>
         <Descriptions.Item label="Ghi chú">{data.note || "—"}</Descriptions.Item>
       </Descriptions>
       <div className="mt-4 flex justify-end gap-2">
         {onDelete && checkCanPermission(data, "delete") && (
-          <Button danger onClick={() => onDelete(data)}>Xóa</Button>
+          <Button danger onClick={() => onDelete(data)}>
+            Xóa
+          </Button>
         )}
         <Button onClick={onClose}>Đóng</Button>
         {onOpenUpdate && checkCanPermission(data, "update") && (

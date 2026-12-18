@@ -193,6 +193,7 @@ export const PosInvoiceInfo: React.FC<Props> = ({
             <OrderValueInput
               type="discount"
               variant="underline"
+              amount={totals.discountAmount}
               discountValue={Number(activeOrder.discountValue || 0)}
               discountType={activeOrder.discountType as DiscountType}
               onChange={(discountValue, discountType) =>
@@ -249,7 +250,7 @@ export const PosInvoiceInfo: React.FC<Props> = ({
             </div>
           )}
         </div>
-        <div className="mt-5 flex items-center justify-between border-t border-dashed border-gray-200 pt-4 font-semibold">
+        <div className="mt-3 flex items-center justify-between border-t border-dashed border-gray-200 pt-4 font-semibold">
           <span>{type === OrderType.SALE_RETURN ? "Khách cần trả" : "Khách cần thanh toán"}</span>
           <span className="text-xl text-green-700">{formatMoney(totals.totalAmount)}</span>
         </div>

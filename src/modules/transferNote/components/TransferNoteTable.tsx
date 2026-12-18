@@ -13,7 +13,7 @@ export const TransferNoteTable: React.FC<Props> = ({ onViewDetail, ...rest }) =>
   const columns = useMemo(
     () => [
       {
-        title: "Giờ",
+        title: "Thời gian",
         key: "occurredAt",
         width: 130,
         render: (_: unknown, record: TransferNote) => formatDateTimeDDMMYYYY(record.occurredAt),
@@ -70,7 +70,8 @@ export const TransferNoteTable: React.FC<Props> = ({ onViewDetail, ...rest }) =>
   );
 
   return (
-    <TableColumnConfig onViewDetail={onViewDetail}
+    <TableColumnConfig
+      onViewDetail={onViewDetail}
       columns={columns}
       itemName="ghi chú chuyển khoản"
       tableKey="transfer-note-table"

@@ -10,7 +10,12 @@ import { setFormErrors } from "@/shared/utils/form.util";
 import { randomId } from "@/shared/utils/common.util";
 import { TransferNote, TransferNoteStatus } from "../transferNote.model";
 
-export const TransferNoteAddUpdateModal: React.FC<AddUpdateModalProps<TransferNote>> = ({
+type Props = AddUpdateModalProps<TransferNote> & {
+  initialReferenceCode?: string;
+  showDate?: boolean;
+};
+
+export const TransferNoteAddUpdateModal: React.FC<Props> = ({
   open,
   editData,
   errors,
@@ -18,6 +23,8 @@ export const TransferNoteAddUpdateModal: React.FC<AddUpdateModalProps<TransferNo
   onAdd,
   onEdit,
   onClose,
+  initialReferenceCode,
+  showDate = true,
 }) => {
   const [form] = Form.useForm<TransferNote>();
   const fund = Form.useWatch("fund", form);
@@ -30,7 +37,18 @@ export const TransferNoteAddUpdateModal: React.FC<AddUpdateModalProps<TransferNo
 
   const handleFinish = (values: TransferNote & { fund?: unknown }) => {
     const { fund: _fund, ...payload } = values;
-    const data = formatFormData({ ...payload, id, tempId: id } as TransferNote);
+    const selectedTime = dayjs(payload.occurredAt);
+    const occurredAt = dayjs()
+      .hour(selectedTime.hour())
+      .minute(selectedTime.minute())
+      .second(0)
+      .millisecond(0);
+    const data = formatFormData({
+      ...payload,
+      occurredAt,
+      id,
+      tempId: id,
+    } as unknown as TransferNote);
     if (editData) onEdit?.(data);
     else onAdd?.(data);
   };
@@ -53,6 +71,7 @@ export const TransferNoteAddUpdateModal: React.FC<AddUpdateModalProps<TransferNo
                   id,
                   tempId: id,
                   occurredAt: dayjs(),
+                  referenceCode: initialReferenceCode || undefined,
                   amount: 0,
                   status: TransferNoteStatus.VALID,
                 } as any),
@@ -65,7 +84,11 @@ export const TransferNoteAddUpdateModal: React.FC<AddUpdateModalProps<TransferNo
           label={<Label title="Thời gian" required />}
           rules={[{ required: true, message: "Vui lòng chọn thời gian" }]}
         >
-          <DatePickerCustom showTime disabledDate={(value) => !value?.isSame(dayjs(), "day")} />
+          <DatePickerCustom
+            picker={showDate ? undefined : "time"}
+            format={showDate ? "DD/MM/YYYY HH:mm" : "HH:mm"}
+            needConfirm={false}
+          />
         </Form.Item>
         <Form.Item
           name="referenceCode"

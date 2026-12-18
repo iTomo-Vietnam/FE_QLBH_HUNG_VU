@@ -5,9 +5,7 @@ import { useHashTabs } from "@/shared/hooks";
 import {
   AnalysisFilterProps,
   CustomerClassificationAnalysis,
-  CustomerOverviewAnalysis,
   ProductClassificationAnalysis,
-  ProductInventoryAnalysis,
   ProductOverviewAnalysis,
   ReceivableAnalysis,
   SaleOverview,
@@ -17,6 +15,9 @@ import {
 import { analysisTabGroups, AnalysisSection } from "./analysis.navigation";
 import { AnalysisPeriod, AnalysisQuery } from "./analysis.model";
 import { getDefaultAnalysisPeriod } from "./analysis.util";
+import { ProductOverview } from "./partials/ProductOverview";
+import { ProductInventory } from "./partials/ProductInventory";
+import { CustomerOverview } from "./partials/CustomerOverview";
 
 const isAnalysisSection = (value?: string): value is AnalysisSection =>
   analysisTabGroups.some((group) => group.key === value);
@@ -67,11 +68,11 @@ export const AnalysisPage: React.FC = () => {
     }
 
     if (section === "product" && selectedTab === "overview") {
-      return <ProductOverviewAnalysis query={query} {...filters} />;
+      return <ProductOverview query={query} {...filters} />;
     }
 
     if (section === "product" && selectedTab === "inventory") {
-      return <ProductInventoryAnalysis query={query} {...filters} />;
+      return <ProductInventory query={query} {...filters} />;
     }
 
     if (section === "product" && selectedTab === "classification") {
@@ -79,7 +80,7 @@ export const AnalysisPage: React.FC = () => {
     }
 
     if (section === "customer" && selectedTab === "overview") {
-      return <CustomerOverviewAnalysis query={query} {...filters} />;
+      return <CustomerOverview query={query} {...filters} />;
     }
 
     if (section === "customer" && selectedTab === "classification") {
@@ -90,7 +91,7 @@ export const AnalysisPage: React.FC = () => {
   };
 
   return (
-    <div className="flex min-h-full gap-4 w-full max-w-7xl mx-auto">
+    <div className="flex min-h-full w-full items-start gap-4">
       <TabBar section={section} tabActive={selectedTab} onTabChange={onTabChange} />
       <main className="min-w-0 flex-1">{renderContent()}</main>
     </div>

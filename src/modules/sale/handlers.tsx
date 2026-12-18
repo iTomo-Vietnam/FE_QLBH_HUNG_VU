@@ -144,7 +144,13 @@ export const useSaleHandlers = ({
           okText: "Xóa",
           okButtonProps: { danger: true },
           cancelText: "Hủy",
-          onOk: () => remove(record.id, { onSuccess: () => removeCachedOrder(record.id) }),
+          onOk: () => remove(record.id, {
+            onSuccess: () => {
+              removeCachedOrder(record.id);
+              setOpenDetail?.(false);
+              setRowData(undefined);
+            },
+          }),
         });
       }
     : undefined;
@@ -159,7 +165,11 @@ export const useSaleHandlers = ({
             okText: "Hủy đơn",
             okButtonProps: { danger: true },
             cancelText: "Đóng",
-            onOk: () => cancel(data.id).then(() => removeCachedOrder(data.id)),
+            onOk: () =>
+              cancel(data.id).then(() => {
+                removeCachedOrder(data.id);
+                handleOpenDetail(data);
+              }),
           }),
         );
       }
@@ -174,7 +184,11 @@ export const useSaleHandlers = ({
             content: `Bạn có chắc muốn hoàn thành đơn ${data.code}?`,
             okText: "Hoàn thành",
             cancelText: "Đóng",
-            onOk: () => complete(data.id),
+            onOk: () =>
+              complete(data.id).then(() => {
+                removeCachedOrder(data.id);
+                handleOpenDetail(data);
+              }),
           }),
         );
       }
@@ -212,9 +226,12 @@ export const useSaleHandlers = ({
       okButtonProps: { danger: true },
       cancelText: "Hủy",
       onOk: () =>
-        removeMany(eligible.map((record) => record.id), {
-          onSuccess: () => eligible.forEach((record) => removeCachedOrder(record.id)),
-        }),
+        removeMany(
+          eligible.map((record) => record.id),
+          {
+            onSuccess: () => eligible.forEach((record) => removeCachedOrder(record.id)),
+          },
+        ),
     });
   };
 

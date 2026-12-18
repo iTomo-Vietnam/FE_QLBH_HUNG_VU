@@ -30,14 +30,17 @@ interface Props {
 
 const valueOrDash = (value?: string | null) => value || "—";
 
-const SummaryRow: React.FC<{ label: string; value: React.ReactNode; strong?: boolean }> = ({
-  label,
-  value,
-  strong,
-}) => (
+const SummaryRow: React.FC<{
+  label: string;
+  value: React.ReactNode;
+  strong?: boolean;
+  title?: string;
+}> = ({ label, value, strong, title }) => (
   <div className={`flex items-center justify-between gap-4 ${strong ? "font-semibold" : ""}`}>
     <span className="text-slate-600 w-1/2 text-end">{label}</span>
-    <span className={strong ? "text-blue-600" : "text-slate-900"}>{value}</span>
+    <span className={strong ? "text-blue-600" : "text-slate-900"} title={title}>
+      {value}
+    </span>
   </div>
 );
 
@@ -60,7 +63,8 @@ export const SaleDetailModal: React.FC<Props> = ({
       : data?.lines || []
     : data?.lines || [];
   const partner = data?.partner || data?.partnerSnapshot;
-  const paidAmount = (data?.incomeExpenses || []).reduce(
+  const payments = data?.incomeExpenses || [];
+  const paidAmount = payments.reduce(
     (total, item) => total + Math.max(0, Number(item.amount || 0)),
     0,
   );
@@ -144,7 +148,13 @@ export const SaleDetailModal: React.FC<Props> = ({
                   <th className="px-3 py-2 text-left">Tên hàng</th>
                   <th className="px-3 py-2 text-right">Số lượng</th>
                   <th className="px-3 py-2 text-right">Đơn giá</th>
-                  {data.vatMode === "line" && <><th>Giảm giá</th><th>VAT (%)</th><th>Tiền VAT</th></>}
+                  {data.vatMode === "line" && (
+                    <>
+                      <th>Giảm giá</th>
+                      <th>VAT (%)</th>
+                      <th>Tiền VAT</th>
+                    </>
+                  )}
                   <th className="px-3 py-2 text-right">Thành tiền</th>
                 </tr>
               </thead>
@@ -169,22 +179,35 @@ export const SaleDetailModal: React.FC<Props> = ({
                       </td>
                       <td className="px-3 py-3 text-right">{quantity}</td>
                       <td className="px-3 py-3 text-right">{formatMoney(unitPrice)}</td>
-                      {data.vatMode === "line" && <>
-                        <td className="px-3 py-3 text-right">{formatMoney(line.discountAmount) || "0"}</td>
-                        <td className="px-3 py-3 text-right">{line.taxRate || 0}%</td>
-                        <td className="px-3 py-3 text-right">{formatMoney(line.taxAmount) || "0"}</td>
-                      </>}
+                      {data.vatMode === "line" && (
+                        <>
+                          <td className="px-3 py-3 text-right">
+                            {formatMoney(line.discountAmount) || "0"}
+                          </td>
+                          <td className="px-3 py-3 text-right">{line.taxRate || 0}%</td>
+                          <td className="px-3 py-3 text-right">
+                            {formatMoney(line.taxAmount) || "0"}
+                          </td>
+                        </>
+                      )}
                       <td className="px-3 py-3 text-right font-semibold">
-                        {formatMoney(data.vatMode === "line"
-                          ? Number(line.subTotal) - Number(line.discountAmount || 0) + Number(line.taxAmount || 0)
-                          : quantity * unitPrice) || "0"}
+                        {formatMoney(
+                          data.vatMode === "line"
+                            ? Number(line.subTotal) -
+                                Number(line.discountAmount || 0) +
+                                Number(line.taxAmount || 0)
+                            : quantity * unitPrice,
+                        ) || "0"}
                       </td>
                     </tr>
                   );
                 })}
                 {!lines.length && (
                   <tr>
-                    <td colSpan={data.vatMode === "line" ? 8 : 5} className="py-10 text-center text-slate-500">
+                    <td
+                      colSpan={data.vatMode === "line" ? 8 : 5}
+                      className="py-10 text-center text-slate-500"
+                    >
                       Chưa có hàng hóa
                     </td>
                   </tr>
@@ -221,6 +244,12 @@ export const SaleDetailModal: React.FC<Props> = ({
               <SummaryRow
                 label={isReturn ? "Đã hoàn khách" : "Khách đã trả"}
                 value={formatMoney(paidAmount) || "0"}
+                title={
+                  payments
+                    .map((item, i) => item?.fund?.name || item?.fundSnapshot?.name)
+                    .filter(Boolean)
+                    .join(", ") || undefined
+                }
               />
             </div>
           </div>

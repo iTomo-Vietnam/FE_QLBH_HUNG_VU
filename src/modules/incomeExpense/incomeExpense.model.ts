@@ -1,5 +1,5 @@
 import { User } from "@/shared/base/entity";
-﻿import { Entity, StoreEntity } from "@/shared/base/entity";
+import { Entity, StoreEntity } from "@/shared/base/entity";
 import { ApiRequestQuery } from "@/shared/interfaces/api";
 import { Partner, PartnerSnapshot } from "../partner";
 import { Order, OrderSnapshot } from "../order";
@@ -168,8 +168,10 @@ export interface IncomeExpense extends StoreEntity {
 
   paymentPartyType: PaymentPartyType;
   affectsDebt: boolean;
+
   paymentEmployeeId: string | null;
   paymentEmployee?: User | null;
+
   payerName: string | null;
 
   // Đối tác thu chi
