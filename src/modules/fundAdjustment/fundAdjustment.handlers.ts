@@ -3,7 +3,7 @@ import { FundAdjustment } from "./fundAdjustment.model";
 
 interface FundAdjustmentHandlersInput {
   update?: (data: Partial<FundAdjustment>, opts?: any) => void;
-  remove?: (id: string) => void;
+  remove?: (id: string, opts?: { onSuccess?: () => void }) => void;
   getById?: (id: string, opts?: { onSuccess?: (data: FundAdjustment | null) => void }) => void;
   setOpen: (open: boolean) => void;
   setOpenDetail: (open: boolean) => void;
@@ -33,7 +33,12 @@ export function useFundAdjustmentHandlers({
           okText: "Xóa",
           okButtonProps: { danger: true },
           cancelText: "Hủy",
-          onOk: () => remove(record.id),
+          onOk: () => remove(record.id, {
+            onSuccess: () => {
+              setOpenDetail(false);
+              setRowData(undefined);
+            },
+          }),
         })
     : undefined;
 

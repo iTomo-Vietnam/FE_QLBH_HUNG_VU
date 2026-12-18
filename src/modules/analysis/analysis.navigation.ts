@@ -34,7 +34,7 @@ export const analysisTabGroups: AnalysisTabGroup[] = [
     tabs: [
       { key: "overview", label: "Tổng quan" },
       { key: "inventory", label: "Tồn kho" },
-      { key: "classification", label: "Phân loại hàng hóa" },
+      // { key: "classification", label: "Phân loại hàng hóa" },
     ],
   },
   {
@@ -44,14 +44,7 @@ export const analysisTabGroups: AnalysisTabGroup[] = [
     path: privateRoutesName.analysis.customer,
     tabs: [
       { key: "overview", label: "Tổng quan" },
-      { key: "classification", label: "Phân loại khách hàng" },
+      { key: "debt", label: "Công nợ" },
     ],
-  },
-  {
-    key: "effectiveness",
-    label: "Hiệu quả",
-    icon: "boxicons:chart-line",
-    path: privateRoutesName.analysis.effectiveness,
-    tabs: [{ key: "receivable", label: "Công nợ khách hàng" }],
   },
 ];

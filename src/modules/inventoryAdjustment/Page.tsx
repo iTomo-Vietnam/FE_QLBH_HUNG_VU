@@ -1,7 +1,8 @@
+import { CustomizeColumnButton } from "@/shared/components/table";
 import React, { useState } from "react";
 import { usePageState } from "@/shared/hooks/usePageState";
 import { useGlobalData } from "@/shared/hooks/useGlobalData";
-import { AddButton, Panel, PanelFilter, SearchInput } from "@/shared/components";
+import { AddButton, Panel, ButtonFilter, SearchInput } from "@/shared/components";
 import { useInventoryAdjustmentStore } from "./inventoryAdjustment.store";
 import { InventoryAdjustment } from "./inventoryAdjustment.model";
 import { SortOrder } from "@/shared/constants/enum";
@@ -73,29 +74,32 @@ const InventoryAdjustmentPage: React.FC = () => {
   return (
     <div className="flex flex-col h-full w-full gap-3">
       <div className="flex min-h-0 flex-1 gap-3">
-        <PanelFilter
-          filterActive={isFilterActive}
-          sortItems={sortItems}
-          sortValue={{ sortBy, sortOrder }}
-          onSortChange={pageAction.handleSortChange}
-          rangerItems={rangerItems}
-          rangerValue={ranger}
-          onRangerChange={pageAction.handleRangerChange}
-          filterUses={filterUses}
-          onClearFilter={pageAction.resetFilter}
-        />
         <div className="flex min-w-0 flex-1 flex-col gap-3">
           <div className="flex items-center justify-between gap-3">
             <SearchInput value={keyword} onSearch={pageAction.handleSearch} maxWidth={340} />
-            <AddButton
-              onOpenAdd={handleOpenAdd}
-              disabled={Boolean(create) && !currentStore}
-              tooltip={
-                !currentStore && create
-                  ? "Hãy chuyển sang chi nhánh để thêm phiếu kiểm kho"
-                  : undefined
-              }
-            />
+            <div className="flex shrink-0 items-center gap-2">
+              <ButtonFilter
+                filterActive={isFilterActive}
+                sortItems={sortItems}
+                sortValue={{ sortBy, sortOrder }}
+                onSortChange={pageAction.handleSortChange}
+                rangerItems={rangerItems}
+                rangerValue={ranger}
+                onRangerChange={pageAction.handleRangerChange}
+                filterUses={filterUses}
+                onClearFilter={pageAction.resetFilter}
+              />
+              <CustomizeColumnButton tableKey="inventoryAdjustment-table" />
+              <AddButton
+                onOpenAdd={handleOpenAdd}
+                disabled={Boolean(create) && !currentStore}
+                tooltip={
+                  !currentStore && create
+                    ? "Hãy chuyển sang chi nhánh để thêm phiếu kiểm kho"
+                    : undefined
+                }
+              />
+            </div>
           </div>
           <Panel className="min-w-0 flex-1 p-1">
             <InventoryAdjustmentTable
@@ -104,9 +108,6 @@ const InventoryAdjustmentPage: React.FC = () => {
               pagination={pagination}
               setPage={setPage}
               setSize={setSize}
-              onEdit={handleOpenEdit}
-              onDelete={handleDelete}
-              onCopy={create ? handleCopy : undefined}
               onViewDetail={handleOpenDetail}
             />
           </Panel>
@@ -126,6 +127,7 @@ const InventoryAdjustmentPage: React.FC = () => {
         }}
       />
       <InventoryAdjustmentDetailModal
+        onDelete={handleDelete}
         open={openDetail}
         data={rowData}
         onClose={() => setOpenDetail(false)}

@@ -1,3 +1,4 @@
+import { checkCanPermission } from "@/shared/utils/permission.util";
 import React from "react";
 import { Button, Descriptions, Modal, Tag } from "antd";
 import { DetailModalProps } from "@/shared/interfaces/common";
@@ -5,7 +6,7 @@ import { formatDateTimeDDMMYYYY } from "@/shared/utils/date.util";
 import { formatMoney } from "@/shared/utils/number.util";
 import { FundAdjustment } from "../fundAdjustment.model";
 
-export const FundAdjustmentDetailModal: React.FC<DetailModalProps<FundAdjustment>> = ({ open, data, onClose, onOpenUpdate }) => {
+export const FundAdjustmentDetailModal: React.FC<DetailModalProps<FundAdjustment>> = ({ open, data, onClose, onOpenUpdate, onDelete }) => {
   if (!data) return null;
   return <Modal open={open} centered destroyOnClose footer={null} title={`Chi tiết phiếu điều chỉnh ${data.code || ""}`} onCancel={onClose}>
     <Descriptions bordered size="small" column={1}>
@@ -17,6 +18,9 @@ export const FundAdjustmentDetailModal: React.FC<DetailModalProps<FundAdjustment
       <Descriptions.Item label="Lý do">{data.reason || "—"}</Descriptions.Item>
       <Descriptions.Item label="Ghi chú">{data.note || "—"}</Descriptions.Item>
     </Descriptions>
-    <div className="mt-4 flex justify-end gap-2"><Button onClick={onClose}>Đóng</Button>{onOpenUpdate && <Button type="primary" onClick={() => onOpenUpdate(data)}>Chỉnh sửa</Button>}</div>
+    <div className="mt-4 flex justify-end gap-2">{onDelete && checkCanPermission(data, "delete") && (
+          <Button danger onClick={() => onDelete(data)}>Xóa</Button>
+        )}
+        <Button onClick={onClose}>Đóng</Button>{onOpenUpdate && checkCanPermission(data, "update") && <Button type="primary" onClick={() => onOpenUpdate(data)}>Chỉnh sửa</Button>}</div>
   </Modal>;
 };

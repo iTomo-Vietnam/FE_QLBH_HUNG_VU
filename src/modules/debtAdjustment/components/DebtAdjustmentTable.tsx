@@ -19,18 +19,7 @@ export const DebtAdjustmentTable: React.FC<Props> = ({ onViewDetail, ...rest }) 
         width: 100,
         fixed: "left" as const,
         className: "font-mono",
-        render: (record: DebtAdjustment) => (
-          <button
-            type="button"
-            className="font-mono text-blue-600 hover:underline"
-            onClick={(event) => {
-              event.stopPropagation();
-              onViewDetail?.(record);
-            }}
-          >
-            {record.code || "—"}
-          </button>
-        ),
+        render: (record: DebtAdjustment) => record.code || "—",
       },
       {
         title: "Thời gian",
@@ -91,11 +80,11 @@ export const DebtAdjustmentTable: React.FC<Props> = ({ onViewDetail, ...rest }) 
         render: (value: string | null) => value || "—",
       },
     ],
-    [onViewDetail],
+    [],
   );
 
   return (
-    <TableColumnConfig
+    <TableColumnConfig onViewDetail={onViewDetail}
       columns={columns}
       itemName="phiếu điều chỉnh công nợ"
       tableKey="debt-adjustment-table"

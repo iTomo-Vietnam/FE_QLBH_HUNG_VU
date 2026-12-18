@@ -58,7 +58,12 @@ export function useTransferNoteHandlers({
           okText: "Xóa",
           okButtonProps: { danger: true },
           cancelText: "Hủy",
-          onOk: () => remove(record.id),
+          onOk: () => remove(record.id, {
+            onSuccess: () => {
+              setOpenDetail?.(false);
+              setRowData(undefined);
+            },
+          }),
         });
       }
     : undefined;

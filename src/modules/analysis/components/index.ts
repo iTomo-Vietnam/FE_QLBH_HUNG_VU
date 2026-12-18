@@ -5,3 +5,5 @@ export * from "./SaleOverview";
 export * from "./SaleProfit";
 export * from "./GenericAnalysis";
 export * from "./TabBar";
+export * from "./MetricCard";
+export * from "./AnalysisPanel";

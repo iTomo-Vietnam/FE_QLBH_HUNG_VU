@@ -1,6 +1,6 @@
 import { MenuProps } from "antd";
 import { Link } from "react-router-dom";
-import { privateRoutesName } from "@/shared/constants/routerName";
+import { privateRoutesName, reportMenu } from "@/shared/constants/routerName";
 import { useGlobalData } from "@/shared/hooks/useGlobalData";
 import { checkModule, checkPermission } from "@/shared/utils/permission.util";
 import { CubeIcon, DocumentTextIcon, TruckIcon } from "@heroicons/react/24/outline";
@@ -115,13 +115,14 @@ export const SideBarMenuItems = (): MenuItem[] => {
           "Báo cáo hằng ngày",
           <Icon icon="solar:chart-2-outline" />,
         ),
-      can("reports") &&
-        ({
-          key: "reports-empty",
-          label: "Đang hoàn thiện",
-          disabled: true,
-          icon: <Icon icon="solar:pie-chart-outline" />,
-        } as MenuItem),
+      subgroup(
+        "reports",
+        "Báo cáo",
+        <Icon icon="solar:pie-chart-outline" />,
+        reportMenu
+          .filter(({ module }) => checkPermission(permissions, module, "read"))
+          .map(({ key, label }) => item(`${privateRoutesName.report.base}/${key}`, label)),
+      ),
     ].filter(Boolean) as MenuItem[],
   );
 

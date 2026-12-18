@@ -68,7 +68,7 @@ export const TabBar: React.FC<TabBarProps> = ({ section, tabActive, onTabChange 
               <button
                 type="button"
                 className={`flex w-full items-center gap-2 rounded-md px-2 py-2 text-left text-sm transition ${
-                  isCurrentSection ? "text-blue-600" : "text-slate-700 hover:bg-slate-50"
+                  isCurrentSection ? "text-primary" : "text-slate-700 hover:bg-slate-50"
                 }`}
                 onClick={() => handleSectionClick(group)}
                 title={collapsed ? group.label : undefined}
@@ -91,7 +91,7 @@ export const TabBar: React.FC<TabBarProps> = ({ section, tabActive, onTabChange 
                         type="button"
                         className={`block w-full rounded-md px-3 py-2 text-left text-sm transition ${
                           isActive
-                            ? "bg-blue-50 font-medium text-blue-600"
+                            ? "bg-primary/5 font-medium text-primary"
                             : "text-slate-700 hover:bg-slate-50"
                         }`}
                         onClick={() => handleTabClick(group, tab)}

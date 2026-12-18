@@ -93,6 +93,9 @@ const App: React.FC = () => {
           Button: {
             controlHeight: 32,
           },
+          Card: {
+            colorBorderSecondary: "var(--color-border)",
+          },
         },
       }}
       typography={{

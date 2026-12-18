@@ -1,3 +1,4 @@
+import { CustomizeColumnButton } from "@/shared/components/table";
 import React, { useState } from "react";
 import { AddButton, Panel, SearchInput } from "@/shared/components";
 import { usePageState } from "@/shared/hooks/usePageState";
@@ -63,6 +64,7 @@ export const AttributePage: React.FC = () => {
           <h2 className="text-lg font-bold">{attributeTypeMap[type]}</h2>
           <div className="flex items-center gap-3">
             <SearchInput value={keyword} onSearch={pageAction.handleSearch} maxWidth={340} />
+            <CustomizeColumnButton tableKey={`attribute-${type}-table`} />
             <AddButton onOpenAdd={handleOpenAdd} />
           </div>
         </div>
@@ -75,9 +77,7 @@ export const AttributePage: React.FC = () => {
             pagination={pagination}
             setPage={setPage}
             setSize={setSize}
-            onEdit={handleOpenEdit}
             onViewDetail={handleOpenDetail}
-            onDelete={handleDelete}
           />
         </Panel>
       </div>
@@ -92,7 +92,7 @@ export const AttributePage: React.FC = () => {
         onEdit={update}
         onClose={() => pageAction.handleClose(false)}
       />
-      <AttributeDetailModal open={openDetail} data={rowData} onClose={pageAction.handleClose} />
+      <AttributeDetailModal onOpenUpdate={handleOpenEdit} onDelete={handleDelete} open={openDetail} data={rowData} onClose={pageAction.handleClose} />
     </div>
   );
 };

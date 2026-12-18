@@ -5,6 +5,8 @@ import { Partner } from "../partner.model";
 import { PartnerCardBase } from "./Card";
 
 interface ShipperListProps extends ObjectTableProps {
+  onEdit?: (record: Partner) => void;
+  onDelete?: (record: Partner) => void;
   dataSource: Partner[];
   onAdd?: () => void;
 }

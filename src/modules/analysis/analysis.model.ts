@@ -1,4 +1,4 @@
-export type AnalysisSortBy = "revenue" | "returns" | "netRevenue" | "grossProfit" | "invoiceCount";
+export type AnalysisSortBy = "quantity" | "revenue" | "returns" | "netRevenue" | "grossProfit" | "invoiceCount" | "value";
 
 export type AnalysisPeriod = string;
 
@@ -7,7 +7,47 @@ export interface AnalysisQuery {
   storeId?: string;
   storeIds?: string[];
   sortBy?: AnalysisSortBy;
+  sortOrder?: "ASC" | "DESC" | string;
+  page?: number;
+  size?: number;
   timezone?: string;
+}
+
+export interface AnalysisPageData<T> {
+  page: number;
+  size: number;
+  total?: number;
+  rows: T[];
+}
+
+export interface ProductReportMetric {
+  soldProductCount: number;
+  totalSoldQuantity: number;
+  averageNetRevenuePerProduct: number;
+  averageGrossProfitPerProduct: number;
+  [key: string]: number;
+}
+
+export interface InventoryReportMetric {
+  itemCount: number;
+  stockQuantity: number;
+  stockValue: number;
+}
+
+export interface CustomerOverviewMetric {
+  totalCustomers: number;
+  newCustomers: number;
+  oldCustomers: number;
+  retailCustomers: number;
+  totalRevenue: number;
+  newRevenue: number;
+  oldRevenue: number;
+  retailRevenue: number;
+}
+
+export interface CustomerOverviewByTime {
+  label: string;
+  data: { total: number; new: number; old: number; other: number };
 }
 
 export interface AnalysisRange {
@@ -34,6 +74,7 @@ export interface AnalysisTopRow {
   netRevenue: number;
   grossProfit: number;
   invoiceCount: number;
+  quantity: number;
   returnQuantity: number;
   returnRatio: number;
   averageOrder: number;

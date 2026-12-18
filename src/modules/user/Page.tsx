@@ -1,3 +1,6 @@
+import { Button, Descriptions, Modal } from "antd";
+import { checkCanPermission } from "@/shared/utils/permission.util";
+import { CustomizeColumnButton } from "@/shared/components/table";
 import { AddButton } from "@/shared/components";
 import { ButtonFilter } from "@/shared/components/filters";
 import { Panel } from "@/shared/components";
@@ -25,6 +28,8 @@ export const UserPage: React.FC = () => {
     setSize,
 
     open,
+    openDetail,
+    setOpenDetail,
     setOpen,
     rowData,
     setRowData,
@@ -63,6 +68,14 @@ export const UserPage: React.FC = () => {
     setRowData,
   });
 
+  const handleOpenDetail = (record: User) => {
+    getById?.(record.id, { onSuccess: (detail) => {
+      if (!detail) return;
+      setRowData(detail);
+      setOpenDetail(true);
+    } });
+  };
+
   return (
     <div className="flex flex-col h-full w-full gap-3">
       <div className="flex items-center justify-between gap-3 flex-shrink-0">
@@ -90,6 +103,7 @@ export const UserPage: React.FC = () => {
               },
             ]}
           />
+          <CustomizeColumnButton tableKey="user-table" />
           <AddButton onOpenAdd={handleOpenAdd} />
         </div>
       </div>
@@ -100,11 +114,33 @@ export const UserPage: React.FC = () => {
           pagination={pagination}
           setPage={setPage}
           setSize={setSize}
-          onEdit={handleOpenEdit}
-          onDelete={handleDelete}
+          onViewDetail={handleOpenDetail}
         />
       </Panel>
 
+      <Modal open={openDetail} title={rowData?.name} onCancel={() => pageAction.handleClose()}
+        footer={rowData && <>
+          {handleDelete && checkCanPermission(rowData, "delete") && (
+            <Button danger onClick={() => handleDelete(rowData)}>Xóa</Button>
+          )}
+          {handleOpenEdit && checkCanPermission(rowData, "update") && (
+            <Button type="primary" onClick={() => {
+              setOpenDetail(false);
+              handleOpenEdit(rowData);
+            }}>Chỉnh sửa</Button>
+          )}
+        </>}>
+        {rowData && (
+          <Descriptions size="small" bordered column={1}>
+            <Descriptions.Item label="Mã người dùng">{rowData.code}</Descriptions.Item>
+            <Descriptions.Item label="Tên đăng nhập">{rowData.username}</Descriptions.Item>
+            <Descriptions.Item label="Email">{rowData.email || "—"}</Descriptions.Item>
+            <Descriptions.Item label="Số điện thoại">{rowData.phone || "—"}</Descriptions.Item>
+            <Descriptions.Item label="Trạng thái">{rowData.isActive ? "Đang hoạt động" : "Ngừng hoạt động"}</Descriptions.Item>
+            <Descriptions.Item label="Ghi chú">{rowData.note || "—"}</Descriptions.Item>
+          </Descriptions>
+        )}
+      </Modal>
       <AddUpdateModal
         open={open}
         errors={errors}

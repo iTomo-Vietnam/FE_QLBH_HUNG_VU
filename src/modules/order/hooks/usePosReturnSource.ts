@@ -112,6 +112,7 @@ export const usePosReturnSource = ({
                   refOrder: source,
                   partnerId: source.partnerId,
                   partner: source.partner,
+                  vatMode: source.vatMode || "order",
                   returnDiscountType: source.discountType,
                   returnDiscountValue:
                     source.discountType === DiscountType.PERCENT ? source.discountValue : 0,

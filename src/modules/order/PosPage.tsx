@@ -67,6 +67,7 @@ export const PosPage: React.FC = () => {
   const customerSelectRef = useRef<HTMLDivElement>(null);
   const [sourcePickerOpen, setSourcePickerOpen] = useState(false);
   const [transferNoteOpen, setTransferNoteOpen] = useState(false);
+  const [transferNoteReferenceCode, setTransferNoteReferenceCode] = useState("");
   const {
     contentRef: printContentRef,
     printData,
@@ -83,9 +84,8 @@ export const PosPage: React.FC = () => {
 
   const saleStore = useSaleStore({ page: 1, size: 100, isLocked: true });
   const saleReturnStore = useSaleReturnStore({ page: 1, size: 100, isLocked: true });
-  const transferNoteStore = useTransferNoteStore(
-    { isLocked: true },
-    () => setTransferNoteOpen(false),
+  const transferNoteStore = useTransferNoteStore({ isLocked: true }, () =>
+    setTransferNoteOpen(false),
   );
   const orderStore = type === OrderType.SALE ? saleStore : saleReturnStore;
   const productStore = useProductStore({ page: 1, size: 16, isLocked: !currentStore });
@@ -224,7 +224,11 @@ export const PosPage: React.FC = () => {
           taxValue: order.returnTaxValue,
         },
       );
-      const exchanged = calculateTotals(exchangeLines, order);
+      const exchanged = calculateTotals(exchangeLines, {
+        ...order,
+        vatMode: "order",
+        shippingFee: 0,
+      });
       return {
         ...exchanged,
         totalAmount: exchanged.totalAmount - returned.totalAmount,
@@ -248,8 +252,12 @@ export const PosPage: React.FC = () => {
     [activeOrder, returnLines, type],
   );
   const exchangeTotals = useMemo(
-    () => calculateTotals(exchangeLines, activeOrder || (emptyOrder(type) as CachedOrder)),
-    [activeOrder, exchangeLines, type],
+    () =>
+      calculateTotals(exchangeLines, {
+        ...(activeOrder || (emptyOrder(type) as CachedOrder)),
+        ...(isSaleReturn ? { vatMode: "order" as const, shippingFee: 0 } : {}),
+      }),
+    [activeOrder, exchangeLines, type, isSaleReturn],
   );
 
   const updateActive = useCallback(
@@ -292,7 +300,7 @@ export const PosPage: React.FC = () => {
       previousReturnGrossAmount.current?.syncKey !== syncKey ||
       previousReturnGrossAmount.current.amount !== returnGrossAmount;
     const sourceDiscountType = (source.discountType || DiscountType.AMOUNT) as DiscountType;
-    const sourceTaxType = (source.taxType || DiscountType.PERCENT) as DiscountType;
+    const sourceTaxType = (source.taxType || DiscountType.AMOUNT) as DiscountType;
 
     if (!shouldSync) return;
 
@@ -398,7 +406,17 @@ export const PosPage: React.FC = () => {
   };
 
   const changePaymentMode = (mode: PaymentMode) => {
-    updateActive({ paymentMode: mode });
+    const paymentDue = Math.abs(Number(totals.totalAmount || 0));
+    const slots = getPaymentSlots(activeOrder);
+    const amountIndex = mode === FundType.BANK ? 1 : 0;
+
+    updateActive({
+      paymentMode: mode,
+      incomeExpenses: slots.map((item, index) => ({
+        ...item,
+        amount: index === amountIndex ? paymentDue : 0,
+      })),
+    });
   };
 
   const handleTransferPaymentCreated = useCallback(
@@ -413,7 +431,10 @@ export const PosPage: React.FC = () => {
           </span>
         ),
         okText: "Ghi chú chuyển khoản",
-        onOk: () => setTransferNoteOpen(true),
+        onOk: () => {
+          setTransferNoteReferenceCode(savedOrder.code || "");
+          setTransferNoteOpen(true);
+        },
       });
     },
     [modal, transferNoteStore.create],
@@ -422,7 +443,7 @@ export const PosPage: React.FC = () => {
   const submit = usePosSubmit({
     type,
     activeOrder,
-    currentStoreId: currentStore?.id,
+    currentStore,
     isReadOnlyReturn,
     returnLines,
     exchangeLines,
@@ -549,6 +570,7 @@ export const PosPage: React.FC = () => {
           </div>
         ) : (
           <PosContent
+            storeId={currentStore.id}
             type={type}
             activeOrder={activeOrder}
             isSaleReturn={isSaleReturn}
@@ -596,6 +618,7 @@ export const PosPage: React.FC = () => {
       />
       <TransferNoteAddUpdateModal
         open={transferNoteOpen}
+        initialReferenceCode={transferNoteReferenceCode}
         errors={transferNoteStore.errors}
         loading={transferNoteStore.creating}
         onAdd={transferNoteStore.create}

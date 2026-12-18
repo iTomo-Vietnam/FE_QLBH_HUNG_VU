@@ -1,33 +1,31 @@
-import React, { useState } from "react";
-import { Drawer, Button } from "antd";
-import { Cog6ToothIcon } from "@heroicons/react/24/outline";
+import { useEffect } from "react";
+import { Drawer } from "antd";
+import { useGlobalData } from "@/shared/hooks/useGlobalData";
 
 interface CustomizeColumnDisplayProps {
-  title: string;
+  tableKey: string;
   content: React.ReactNode;
 }
 
-const CustomizeColumnDisplay: React.FC<CustomizeColumnDisplayProps> = ({ title, content }) => {
-  const [open, setOpen] = useState(false);
+export const CustomizeColumnDisplay: React.FC<CustomizeColumnDisplayProps> = ({
+  tableKey,
+  content,
+}) => {
+  const { drawerOpenKey, handleClearDrawerOpenKey } = useGlobalData();
+
+  useEffect(() => () => {
+    handleClearDrawerOpenKey(tableKey);
+  }, [handleClearDrawerOpenKey, tableKey]);
 
   return (
-    <div className="flex min-w-[46px] w-full justify-end items-center">
-      <div className="w-[46px] flex justify-center">
-        <Button type="text" className="px-2 text-secondary border-0" onClick={() => setOpen(true)}>
-          <Cog6ToothIcon className="h-6 w-6" />
-        </Button>
-        <Drawer
-          title={title}
-          placement="right"
-          onClose={() => setOpen(false)}
-          open={open}
-          width={440}
-        >
-          {content}
-        </Drawer>
-      </div>
-    </div>
+    <Drawer
+      title="Tùy chỉnh cột hiển thị"
+      placement="right"
+      onClose={() => handleClearDrawerOpenKey(tableKey)}
+      open={drawerOpenKey === tableKey}
+      width="min(440px, 100vw)"
+    >
+      {content}
+    </Drawer>
   );
 };
-
-export { CustomizeColumnDisplay };

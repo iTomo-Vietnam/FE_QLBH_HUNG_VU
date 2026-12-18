@@ -115,10 +115,10 @@ export const DailyReportCashFlowTable: React.FC<Props> = ({
         />
       </div>
       <div className="max-h-[min(42vh,480px)] overflow-auto">
-        <table className="min-w-[900px] w-full border-collapse text-xs">
+        <table className="w-full border-collapse text-xs">
           <colgroup>
-            <col className="w-20" />
-            <col className="w-28" />
+            <col className="w-12" />
+            <col className="w-24" />
             <col className="min-w-40 max-w-64" />
             <col className="w-28" />
             <col className="w-28" />

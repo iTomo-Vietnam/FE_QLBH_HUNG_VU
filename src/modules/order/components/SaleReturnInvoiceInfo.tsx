@@ -220,7 +220,7 @@ export const SaleReturnInvoiceInfo: React.FC<Props> = ({
           </div>
         )}
 
-        {readOnly ? (
+        {readOnly || activeOrder.vatMode === "line" ? (
           <SummaryRow label="VAT" value={returnTotals.taxAmount} />
         ) : (
           <div className="flex items-center justify-between gap-3 py-2 text-sm">

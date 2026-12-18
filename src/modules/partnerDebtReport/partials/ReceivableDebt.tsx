@@ -1,3 +1,5 @@
+import { ReportExcelButton } from "@/modules/reports/ReportExcelButton";
+import { apiEndpoint } from "@/shared/constants/apiEndpoint";
 import { usePageState } from "@/shared/hooks";
 import {
   PartnerDebtRefType,
@@ -8,7 +10,7 @@ import { CLASSNAME, DebtSide, TransactionType } from "@/shared/constants";
 import { useEffect, useState } from "react";
 import { Partner } from "@/modules/partner/partner.model";
 import { usePartnerDebtReportStore } from "../partnerDebtReport.store";
-import { CustomPagination, DateRangeFilter } from "@/shared/components";
+import { AppSelect, CustomPagination, DateRangeFilter, Title } from "@/shared/components";
 import { Table } from "antd";
 import { RefTypeFilter } from "../components";
 import { formatDateDDMMYYYY, formatMoney } from "@/shared/utils";
@@ -35,7 +37,7 @@ const DebtReport: React.FC<PartnerDebtReportProps> = ({ partner, side = DebtSide
   } = usePageState<PartnerDebtReportRow>();
   const [refType, setRefType] = useState<PartnerDebtRefType | undefined>();
   const [data, setData] = useState<any[]>([]);
-
+  const refTypes = Object.values(PartnerDebtRefType);
   const { loading, transactions, transactionSummary, transactionPagination } =
     usePartnerDebtReportStore({
       keyword,
@@ -165,20 +167,37 @@ const DebtReport: React.FC<PartnerDebtReportProps> = ({ partner, side = DebtSide
 
   return (
     <div className="flex flex-col h-full gap-3">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-        <div className="flex flex-col gap-1">
-          <span className="text-xs text-primary">LỌC THEO</span>
+      <div className="flex flex-row items-center gap-3">
+        <Title content="Chi tiết công nợ" className="flex-1" />
+        <div className="flex gap-3 items-center">
+          <span className="text-xs text-primary flex-shrink-0">LỌC THEO</span>
           {/* Ref type Filter */}
-          <RefTypeFilter refType={refType} setRefType={setRefType} />
+          <AppSelect
+            value={refType}
+            onChange={(value) => setRefType?.(value)}
+            options={refTypes.map((type) => ({
+              label: partnerDebtRefTypeMap[type] || type,
+              value: type,
+            }))}
+            placeholder="Chọn loại chứng từ"
+          />
         </div>
-        <div className="flex flex-col gap-1">
-          <span className="text-xs text-primary">THỜI GIAN THỰC HIỆN</span>
+        <div className="flex gap-3 items-center">
+          <span className="text-xs text-primary flex-shrink-0">THỜI GIAN THỰC HIỆN</span>
           <DateRangeFilter
             startDate={startAt}
             endDate={endAt}
             onRangeChange={pageAction.handleDateRangerChange}
           />
         </div>
+        {partner && (
+          <ReportExcelButton
+            url={apiEndpoint.partnerDebt.transaction}
+            detail
+            title={`Công nợ ${partner.name}`}
+            params={{ partnerId: partner.id, side, startAt, endAt, refType }}
+          />
+        )}
       </div>
 
       <div className="flex flex-col h-[calc(100%-76px)] rounded-lg border overflow-hidden">
@@ -207,7 +226,7 @@ const DebtReport: React.FC<PartnerDebtReportProps> = ({ partner, side = DebtSide
               <CustomPagination
                 pagination={transactionPagination}
                 itemName={"bản ghi"}
-                length={transactions.length - 3}
+                length={transactions.length}
                 showTotal={true}
                 setPage={setPage}
                 setSize={setSize}

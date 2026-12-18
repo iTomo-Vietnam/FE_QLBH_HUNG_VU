@@ -1,3 +1,4 @@
+import { checkCanPermission } from "@/shared/utils/permission.util";
 import React from "react";
 import { Button, Descriptions, Modal, Tag } from "antd";
 import { DetailModalProps } from "@/shared/interfaces/common";
@@ -11,6 +12,7 @@ export const DebtAdjustmentDetailModal: React.FC<DetailModalProps<DebtAdjustment
   data,
   onClose,
   onOpenUpdate,
+  onDelete,
 }) => {
   if (!data) return null;
   return (
@@ -36,8 +38,11 @@ export const DebtAdjustmentDetailModal: React.FC<DetailModalProps<DebtAdjustment
         <Descriptions.Item label="Lý do">{data.reason || "—"}</Descriptions.Item>
       </Descriptions>
       <div className="mt-4 flex justify-end gap-2">
+        {onDelete && checkCanPermission(data, "delete") && (
+          <Button danger onClick={() => onDelete(data)}>Xóa</Button>
+        )}
         <Button onClick={onClose}>Đóng</Button>
-        {onOpenUpdate && (
+        {onOpenUpdate && checkCanPermission(data, "update") && (
           <Button type="primary" onClick={() => onOpenUpdate(data)}>
             Chỉnh sửa
           </Button>

@@ -1,5 +1,6 @@
+import { checkCanPermission } from "@/shared/utils/permission.util";
 import React, { useEffect, useState } from "react";
-import { Modal, Tabs, Tag } from "antd";
+import { Button, Modal, Tabs, Tag } from "antd";
 import { Attribute } from "../attribute.model";
 import { attributeTypeMap } from "../attribute.enum";
 import { DetailModalProps } from "@/shared/interfaces/common";
@@ -28,6 +29,8 @@ export const AttributeDetailModal: React.FC<DetailModalProps<Attribute>> = ({
   open,
   data,
   onClose,
+  onOpenUpdate,
+  onDelete,
 }) => {
   if (!data) return null;
   return (
@@ -35,7 +38,14 @@ export const AttributeDetailModal: React.FC<DetailModalProps<Attribute>> = ({
       title={<span className="text-lg font-bold">{data.name}</span>}
       open={open}
       onCancel={onClose}
-      footer={null}
+      footer={<>
+          {onDelete && checkCanPermission(data, "delete") && (
+          <Button danger onClick={() => onDelete(data)}>Xóa</Button>
+        )}
+          {onOpenUpdate && checkCanPermission(data, "update") && (
+            <Button type="primary" onClick={() => onOpenUpdate(data)}>Chỉnh sửa</Button>
+          )}
+        </>}
       centered
       destroyOnClose
       width={700}

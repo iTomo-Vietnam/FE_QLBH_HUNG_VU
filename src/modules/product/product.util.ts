@@ -78,22 +78,26 @@ export function getDefaultPricePerUnit(product: Product, unitId: string): number
   return undefined;
 }
 
-export function collectLocations(product: Product): Attribute[] {
+export function collectLocations(product: Product, storeId?: string): Attribute[] {
   const result: Attribute[] = [];
 
   for (const storeProduct of product.storeProducts || []) {
-    const locations = collectLocationsFromStoreProducts(storeProduct);
+    const locations = collectLocationsFromStoreProducts(storeProduct, storeId);
     result.push(...locations);
   }
 
   return result;
 }
 
-export function collectLocationsFromStoreProducts(storeProducts: StoreProduct): Attribute[] {
+export function collectLocationsFromStoreProducts(
+  storeProducts: StoreProduct,
+  storeId?: string,
+): Attribute[] {
   const result: Attribute[] = [];
 
   for (const location of storeProducts.locations || []) {
     if (location.location && !result.find((l) => l.id === location.locationId)) {
+      if (storeId && storeProducts.storeId !== storeId) continue;
       result.push(location.location);
     }
   }

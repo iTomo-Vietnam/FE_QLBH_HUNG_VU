@@ -19,18 +19,7 @@ export const InternalExportTable: React.FC<Props> = ({ onViewDetail, ...rest }) 
         width: 140,
         fixed: "left",
         className: "font-mono",
-        render: (_value: unknown, record: InternalExport) => (
-          <button
-            type="button"
-            className="font-mono text-blue-600 hover:underline"
-            onClick={(event) => {
-              event.stopPropagation();
-              onViewDetail?.(record);
-            }}
-          >
-            {record.code || "--"}
-          </button>
-        ),
+        render: (_value: unknown, record: InternalExport) => record.code || "--",
       },
       {
         title: "Loại xuất",
@@ -70,7 +59,7 @@ export const InternalExportTable: React.FC<Props> = ({ onViewDetail, ...rest }) 
         render: (_value: unknown, record: InternalExport) => record.reason || "--",
       },
     ],
-    [onViewDetail],
+    [],
   );
   return (
     <TableColumnConfig

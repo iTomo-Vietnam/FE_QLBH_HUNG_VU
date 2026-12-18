@@ -4,12 +4,21 @@ import { Partner } from "../partner";
 import { DebtSide, getOptionsByMap, TransactionType } from "@/shared/constants/enum";
 
 export enum PartnerDebtRefType {
+  SALE = "sale",
+  PURCHASE = "purchase",
+  SALE_RETURN = "sale_return",
+  PURCHASE_RETURN = "purchase_return",
+  INCOME = "income",
+  EXPENSE = "expense",
+  SHIPPING_FEE = "shipping_fee",
   INVOICE = "invoice", // Phát sinh từ hóa đơn
   PAYMENT = "payment", // Phát sinh từ phiếu thu/chi
   ADJUSTMENT = "adjustment", // điều chỉnh đầu/cuối kỳ
   DEBT_OFFSET = "debt_offset", // đối trừ payable <-> receivable
 }
 export const partnerDebtRefTypeMap: Record<PartnerDebtRefType, string> = {
+  sale: "Bán hàng", purchase: "Nhập hàng", sale_return: "Khách trả hàng", purchase_return: "Trả hàng nhập",
+  income: "Phiếu thu", expense: "Phiếu chi", shipping_fee: "Phí vận chuyển",
   [PartnerDebtRefType.INVOICE]: "Hóa đơn",
   [PartnerDebtRefType.PAYMENT]: "Phiếu thu/chi",
   [PartnerDebtRefType.ADJUSTMENT]: "Điều chỉnh",

@@ -5,6 +5,8 @@ import type { PosLine } from "./components/OrderLineTable";
 import { OrderType } from "./order.model";
 import type { CachedOrder, PaymentMode, PosOrderType } from "@/shared/stores/orderCache.slice";
 
+import { calculateLineVat } from "./lineVat";
+
 export type { PaymentMode };
 
 export const emptyOrder = (type: PosOrderType): Partial<CachedOrder> => ({
@@ -14,14 +16,13 @@ export const emptyOrder = (type: PosOrderType): Partial<CachedOrder> => ({
   returnLines: [],
   discountType: DiscountType.AMOUNT,
   discountValue: 0,
-  taxType: DiscountType.PERCENT,
+  taxType: DiscountType.AMOUNT,
   taxValue: 0,
   returnDiscountType: DiscountType.AMOUNT,
   returnDiscountValue: 0,
-  returnTaxType: DiscountType.PERCENT,
+  returnTaxType: DiscountType.AMOUNT,
   returnTaxValue: 0,
-  shippingFee: 0,
-  isFreeShipping: false,
+  vatMode: "order",
   paymentMode: FundType.CASH,
   incomeExpenses: [
     { amount: 0, fundId: null, fund: null },
@@ -91,6 +92,13 @@ export const getAllocatedReturnValue = (
 };
 
 export const calculateTotals = (lines: PosLine[], order: CachedOrder) => {
+  // Đơn đã lưu có thể có phí vận chuyển trước khi ẩn chức năng trên POS.
+  const shippingAmount = order.mode === "edit" && order.isFreeShipping === false
+    ? Math.max(0, Number(order.shippingFee || 0)) : 0;
+  if (order.vatMode === "line") {
+    const totals = calculateLineVat(lines, order.discountType, order.discountValue);
+    return { ...totals, totalAmount: totals.totalAmount + shippingAmount };
+  }
   const grossAmount = lines.reduce(
     (total, line) => total + Number(line.quantity || 0) * Number(line.unitPrice || 0),
     0,
@@ -104,8 +112,7 @@ export const calculateTotals = (lines: PosLine[], order: CachedOrder) => {
   const taxValue = Math.max(0, Number(order.taxValue || 0));
   const taxAmount =
     order.taxType === DiscountType.PERCENT ? (netAmount * taxValue) / 100 : taxValue;
-  const shippingFee = Math.max(0, Number(order.shippingFee || 0));
-  const shippingAmount = order.isFreeShipping === false ? shippingFee : 0;
+
 
   return {
     grossAmount,

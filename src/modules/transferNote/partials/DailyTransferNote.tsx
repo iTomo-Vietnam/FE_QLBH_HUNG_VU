@@ -11,7 +11,7 @@ import {
   TransferNoteStatus,
   transferNoteStatusMap,
 } from "../transferNote.model";
-import { TransferNoteAddUpdateModal } from "../components";
+import { TransferNoteAddUpdateModal, TransferNoteDetailModal } from "../components";
 import { useTransferNoteHandlers } from "../handlers";
 import { SortOrder } from "@/shared/constants";
 import { formatDateTimeDDMMYYYY, formatMoney } from "@/shared/utils";
@@ -36,7 +36,9 @@ export const DailyTransferNote: React.FC<Props> = ({ onClickReferenceCode, onCha
     filter,
     reload,
     open,
+    openDetail,
     setOpen,
+    setOpenDetail,
     rowData,
     setRowData,
     pageAction,
@@ -65,14 +67,17 @@ export const DailyTransferNote: React.FC<Props> = ({ onClickReferenceCode, onCha
       },
     );
 
-  const { handleOpenAdd, handleOpenEdit, handleDelete } = useTransferNoteHandlers({
-    create,
-    update,
-    remove,
-    getById,
-    setOpen,
-    setRowData,
-  });
+  const { handleOpenAdd, handleOpenEdit, handleDelete, handleOpenDetail } = useTransferNoteHandlers(
+    {
+      create,
+      update,
+      remove,
+      getById,
+      setOpen,
+      setOpenDetail,
+      setRowData,
+    },
+  );
 
   const rows = useMemo(() => data || [], [data]);
 
@@ -95,57 +100,60 @@ export const DailyTransferNote: React.FC<Props> = ({ onClickReferenceCode, onCha
 
       <Panel className="min-h-0 min-w-0 flex-1 overflow-hidden p-0">
         <div className="h-full overflow-auto">
-          <table className="w-full min-w-[1050px] border-collapse text-xs">
+          <table className="w-full min-w-[432px] border-collapse text-xs">
             <colgroup>
-              <col className="w-14" />
-              <col className="w-20" />
-              <col className="min-w-32 max-w-48" />
-              <col className="min-w-40 max-w-64" />
-              <col className="min-w-28 max-w-56" />
-              <col className="w-24" />
+              <col className="w-8" />
+              <col className="w-12" />
+              <col className="min-w-20" />
+              <col className="min-w-16" />
               <col className="w-28" />
-              <col className="min-w-28 max-w-40" />
               <col className="w-24" />
             </colgroup>
             <thead className="sticky top-0 z-10 bg-slate-100 text-left text-slate-600">
               <tr className="text-xs">
-                <th className="border-b px-2 py-2 text-center text-xs uppercase font-semibold">
+                <th className="border-b px-1 py-2 text-center text-xs uppercase font-semibold">
                   STT
                 </th>
-                <th className="border-b px-2 py-2 text-center text-xs uppercase font-semibold">
+                <th className="border-b px-1 py-2 text-center text-xs uppercase font-semibold">
                   Giờ
                 </th>
-                <th className="border-b px-2 py-2 text-xs uppercase font-semibold">
-                  Số phiếu đối soát
+                <th
+                  className="border-b px-1 py-2 text-xs uppercase font-semibold"
+                  title="Số phiếu đối soát"
+                >
+                  <span className="block truncate max-w-full">Số phiếu đối soát</span>
                 </th>
-                <th className="border-b px-2 py-2 text-xs uppercase font-semibold">STK nhận</th>
-                <th className="border-b px-2 py-2 text-xs uppercase font-semibold">Ghi chú</th>
-                <th className="border-b px-2 py-2 text-center text-xs uppercase font-semibold">
-                  Trạng thái
+                <th className="border-b px-1 py-2 text-xs uppercase font-semibold truncate">
+                  STK nhận
                 </th>
-                <th className="border-b px-2 py-2 text-right text-xs uppercase font-semibold">
+                <th className="border-b px-1 py-2 text-right text-xs uppercase font-semibold">
                   Thống kê
                 </th>
-                <th className="border-b px-2 py-2 text-xs uppercase font-semibold">Người tạo</th>
-                <th className="border-b px-2 py-2" />
+                <th className="border-b px-1 py-2 text-center text-xs uppercase font-semibold">
+                  Trạng thái
+                </th>
               </tr>
             </thead>
             <tbody>
               {loading ? (
                 <tr>
-                  <td className="px-2 py-8 text-center text-slate-400" colSpan={9}>
+                  <td className="px-2 py-8 text-center text-slate-400" colSpan={6}>
                     Đang tải...
                   </td>
                 </tr>
               ) : !rows.length ? (
                 <tr>
-                  <td className="px-2 py-8" colSpan={9}>
+                  <td className="px-2 py-8" colSpan={6}>
                     <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} />
                   </td>
                 </tr>
               ) : (
                 rows.map((record, index) => (
-                  <tr key={record.id} className="border-b hover:bg-blue-50/50">
+                  <tr
+                    key={record.id}
+                    className="cursor-pointer border-b hover:bg-blue-50/50"
+                    onClick={() => handleOpenDetail(record)}
+                  >
                     <td className="px-1 py-1.5 text-center text-slate-500">{index + 1}</td>
                     <td className="whitespace-nowrap px-1 py-1.5 text-center">
                       {shortTime(record.occurredAt)}
@@ -154,7 +162,10 @@ export const DailyTransferNote: React.FC<Props> = ({ onClickReferenceCode, onCha
                       <button
                         type="button"
                         className="font-mono font-medium text-primary hover:underline"
-                        onClick={() => onClickReferenceCode?.(record)}
+                        onClick={(event) => {
+                          event.stopPropagation();
+                          onClickReferenceCode?.(record);
+                        }}
                       >
                         {record.referenceCode}
                       </button>
@@ -162,8 +173,8 @@ export const DailyTransferNote: React.FC<Props> = ({ onClickReferenceCode, onCha
                     <td className="px-1 py-1.5">
                       {record.fund?.name || record.fundSnapshot?.name || "—"}
                     </td>
-                    <td className="max-w-[220px] truncate px-1 py-1.5" title={record.note || ""}>
-                      {record.note || "—"}
+                    <td className="px-1 py-1.5 text-right font-medium">
+                      {formatMoney(record.amount)}
                     </td>
                     <td className="px-1 py-1.5 text-center">
                       <Tag
@@ -172,28 +183,6 @@ export const DailyTransferNote: React.FC<Props> = ({ onClickReferenceCode, onCha
                       >
                         {transferNoteStatusMap[record.status]}
                       </Tag>
-                    </td>
-                    <td className="px-1 py-1.5 text-right font-medium">
-                      {formatMoney(record.amount)}
-                    </td>
-                    <td className="px-1 py-1.5">{record.creatorSnapshot?.name || "—"}</td>
-                    <td className="px-1 py-1.5 text-right">
-                      <div className="flex justify-end gap-1">
-                        <button
-                          type="button"
-                          className="text-primary hover:underline"
-                          onClick={() => handleOpenEdit?.(record)}
-                        >
-                          Sửa
-                        </button>
-                        <button
-                          type="button"
-                          className="text-red-600 hover:underline"
-                          onClick={() => handleDelete?.(record)}
-                        >
-                          Xóa
-                        </button>
-                      </div>
                     </td>
                   </tr>
                 ))
@@ -208,9 +197,24 @@ export const DailyTransferNote: React.FC<Props> = ({ onClickReferenceCode, onCha
         errors={errors}
         loading={creating || updating}
         editData={rowData}
+        showDate={false}
         onAdd={create}
         onEdit={update}
         onClose={pageAction.handleClose}
+      />
+      <TransferNoteDetailModal
+        open={openDetail}
+        data={rowData}
+        onClose={() => setOpenDetail(false)}
+        onOpenUpdate={
+          handleOpenEdit
+            ? (record) => {
+                setOpenDetail(false);
+                handleOpenEdit(record);
+              }
+            : undefined
+        }
+        onDelete={handleDelete}
       />
     </div>
   );

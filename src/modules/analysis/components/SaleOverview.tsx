@@ -35,11 +35,13 @@ const metricLabels: [keyof SaleOverviewMetricsData["metrics"], string][] = [
 ];
 
 const sortLabels: Record<AnalysisSortBy, string> = {
+  quantity: "Số lượng bán",
   revenue: "Doanh thu",
   returns: "Trả hàng",
   netRevenue: "Doanh thu thuần",
   grossProfit: "Lợi nhuận gộp",
   invoiceCount: "Số hóa đơn",
+  value: "Giá trị tồn kho",
 };
 
 const SaleOverviewMetrics: React.FC<{ query: AnalysisQuery }> = ({ query }) => {
@@ -206,6 +208,15 @@ const TopTable: React.FC<{
     ];
 
     switch (sortBy) {
+      case "quantity":
+        baseColumns.push({
+          title: "Số lượng bán",
+          dataIndex: "quantity",
+          align: "right",
+          width: 140,
+          render: (value: number) => formatQuantity(value) || "0",
+        });
+        break;
       case "returns":
         baseColumns.push(
           {

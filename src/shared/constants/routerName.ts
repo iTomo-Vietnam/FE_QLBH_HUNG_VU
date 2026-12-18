@@ -78,6 +78,17 @@ export const privateRoutesName = {
   setting: "/setting",
 };
 
+export const reportMenu = [
+  { key: "sale", label: "Bán hàng", module: "reports" },
+  { key: "product", label: "Hàng hóa", module: "reports" },
+  { key: "customer", label: "Khách hàng", module: "reports" },
+  { key: "supplier", label: "Nhà cung cấp", module: "reports" },
+  { key: "receivable", label: "Nợ phải thu", module: "debtReport" },
+  { key: "payable", label: "Nợ phải trả", module: "debtReport" },
+  { key: "inventory", label: "Tồn kho", module: "inventoryReport" },
+  { key: "fund", label: "Số dư quỹ", module: "fundReport" },
+] as const;
+
 export interface RouteTitleMap {
   [key: string]: {
     path: string;
@@ -87,6 +98,11 @@ export interface RouteTitleMap {
 }
 
 export const routeTitleMap: RouteTitleMap = {
+  ...Object.fromEntries(reportMenu.map(({ key, label }) => [`report-${key}`, {
+    path: `${privateRoutesName.report.base}/${key}`,
+    title: `Báo cáo · ${label}`,
+    subtitle: "",
+  }])),
   login: {
     path: publicRoutesName.login,
     title: "Đăng nhập",

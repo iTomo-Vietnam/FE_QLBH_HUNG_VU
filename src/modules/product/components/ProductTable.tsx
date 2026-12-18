@@ -35,17 +35,7 @@ export const ProductTable: React.FC<Props> = ({ onViewDetail, ...rest }) => {
         key: "code",
         width: 130,
         className: "code-column font-mono",
-        render: (v: string, r: Product) => (
-          <span
-            className="cursor-pointer text-blue-600 hover:text-blue-800 hover:underline"
-            onClick={(e) => {
-              e.stopPropagation();
-              onViewDetail?.(r);
-            }}
-          >
-            {v}
-          </span>
-        ),
+        render: (v: string) => v,
       },
       {
         title: "Mã vạch",
@@ -180,7 +170,7 @@ export const ProductTable: React.FC<Props> = ({ onViewDetail, ...rest }) => {
         },
       },
     ],
-    [onViewDetail],
+    [],
   );
 
   return (

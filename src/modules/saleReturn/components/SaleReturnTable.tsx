@@ -39,7 +39,6 @@ export const SaleReturnTable: React.FC<Props> = ({
       refundedAmount: summaryData?.totalRefundedAmount || 0,
       amountToRefund: summaryData?.totalAmountToRefund || 0,
       amountToCollect: summaryData?.totalAmountToCollect || 0,
-      actualShippingFee: summaryData?.totalActualShippingFee || 0,
 
       isSummary: true,
     };
@@ -55,27 +54,13 @@ export const SaleReturnTable: React.FC<Props> = ({
         width: 100,
         fixed: "left",
         className: "font-mono",
-        render: (record) =>
-          record.isSummary ? (
-            <span className="font-semibold">{record.code}</span>
-          ) : (
-            <button
-              type="button"
-              className="font-mono text-blue-600 hover:underline"
-              onClick={(event) => {
-                event.stopPropagation();
-                onViewDetail?.(record);
-              }}
-            >
-              {record.code}
-            </button>
-          ),
+        render: (record) => record.code,
       },
       {
         title: "Ngày bán",
         dataIndex: "orderAt",
         key: "orderAt",
-        width: 120,
+        width: 100,
         render: (value) => formatDateTimeDDMMYYYY(value),
       },
       {
@@ -90,7 +75,7 @@ export const SaleReturnTable: React.FC<Props> = ({
       {
         title: "Khách hàng",
         key: "partner",
-        width: 120,
+        width: 100,
         render: (record) => {
           const partnerDisplay = record.partner?.name || record.partnerSnapshot?.name || "Khách lẻ";
           return record.isSummary ? "" : partnerDisplay;
@@ -100,7 +85,7 @@ export const SaleReturnTable: React.FC<Props> = ({
         title: "Tiền hàng trả",
         dataIndex: "returnGrossAmount",
         key: "returnGrossAmount",
-        width: 140,
+        width: 100,
         align: "right",
         hidden: true,
         render: (value) => formatMoney(value),
@@ -109,7 +94,7 @@ export const SaleReturnTable: React.FC<Props> = ({
         title: "Giảm giá hàng trả",
         dataIndex: "returnDiscountAmount",
         key: "returnDiscountAmount",
-        width: 120,
+        width: 100,
         align: "right",
         hidden: true,
         render: (value) => formatMoney(value),
@@ -118,7 +103,7 @@ export const SaleReturnTable: React.FC<Props> = ({
         title: "VAT hàng trả",
         dataIndex: "returnTaxAmount",
         key: "returnTaxAmount",
-        width: 120,
+        width: 80,
         align: "right",
         hidden: true,
         render: (value) => formatMoney(value),
@@ -127,7 +112,7 @@ export const SaleReturnTable: React.FC<Props> = ({
         title: "Tổng tiền trả",
         dataIndex: "returnTotalAmount",
         key: "returnTotalAmount",
-        width: 150,
+        width: 100,
         align: "right",
         className: "font-semibold",
         render: (value) => formatMoney(value),
@@ -136,7 +121,7 @@ export const SaleReturnTable: React.FC<Props> = ({
         title: "Tiền hàng đổi",
         dataIndex: "grossAmount",
         key: "grossAmount",
-        width: 140,
+        width: 100,
         align: "right",
         hidden: true,
         render: (value) => formatMoney(value),
@@ -145,7 +130,7 @@ export const SaleReturnTable: React.FC<Props> = ({
         title: "Giảm giá hàng đổi",
         dataIndex: "discountAmount",
         key: "discountAmount",
-        width: 120,
+        width: 100,
         align: "right",
         hidden: true,
         render: (value) => formatMoney(value),
@@ -154,7 +139,7 @@ export const SaleReturnTable: React.FC<Props> = ({
         title: "VAT hàng đổi",
         dataIndex: "taxAmount",
         key: "taxAmount",
-        width: 120,
+        width: 100,
         align: "right",
         hidden: true,
         render: (value) => formatMoney(value),
@@ -163,23 +148,15 @@ export const SaleReturnTable: React.FC<Props> = ({
         title: "Tổng đơn đổi",
         dataIndex: "totalAmount",
         key: "totalAmount",
-        width: 150,
+        width: 100,
         align: "right",
         className: "font-semibold",
         render: (value) => formatMoney(value),
       },
       {
-        title: "Phí vận chuyển",
-        dataIndex: "actualShippingFee",
-        key: "actualShippingFee",
-        width: 130,
-        align: "right",
-        render: (value) => formatMoney(value),
-      },
-      {
         title: "Doanh thu",
         key: "settlementAmount",
-        width: 150,
+        width: 100,
         align: "right",
         render: (record: SaleReturn) => formatMoney(Number(record.settlementAmount || 0)),
       },
@@ -187,7 +164,7 @@ export const SaleReturnTable: React.FC<Props> = ({
         title: "Cần trả khách",
         dataIndex: "amountToRefund",
         key: "amountToRefund",
-        width: 150,
+        width: 100,
         align: "right",
         render: (value) => <span className="text-red-600">{formatMoney(Number(value || 0))}</span>,
       },
@@ -195,7 +172,7 @@ export const SaleReturnTable: React.FC<Props> = ({
         title: "Cần thu thêm",
         dataIndex: "amountToCollect",
         key: "amountToCollect",
-        width: 150,
+        width: 100,
         align: "right",
         render: (value) => (
           <span className="text-green-600">{formatMoney(Number(value || 0))}</span>
@@ -205,7 +182,7 @@ export const SaleReturnTable: React.FC<Props> = ({
         title: "Đã hoàn khách",
         dataIndex: "refundedAmount",
         key: "refundedAmount",
-        width: 150,
+        width: 100,
         align: "right",
         render: (value) => formatMoney(Number(value || 0)),
       },
@@ -213,14 +190,14 @@ export const SaleReturnTable: React.FC<Props> = ({
         title: "Khách thanh toán",
         dataIndex: "customerPaidAmount",
         key: "customerPaidAmount",
-        width: 150,
+        width: 100,
         align: "right",
         render: (value) => formatMoney(Number(value || 0)),
       },
       {
         title: "Người hoàn thành",
         key: "completerName",
-        width: 150,
+        width: 100,
         hidden: true,
         render: (record) => record.completer?.name || record.completerSnapshot?.name,
       },
@@ -228,7 +205,7 @@ export const SaleReturnTable: React.FC<Props> = ({
         title: "Thời điểm HT",
         dataIndex: "occurredAt",
         key: "occurredAt",
-        width: 120,
+        width: 100,
         hidden: true,
         render: (value) => formatDateTimeDDMMYYYY(value),
       },
@@ -242,7 +219,7 @@ export const SaleReturnTable: React.FC<Props> = ({
         render: (value: OrderStatus) => <SaleReturnStatusTag value={value} />,
       },
     ],
-    [onViewDetail],
+    [],
   );
 
   return (

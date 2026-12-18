@@ -1,3 +1,4 @@
+import { checkCanPermission } from "@/shared/utils/permission.util";
 import React from "react";
 import { Button, Descriptions, Modal, Table } from "antd";
 import { CopyOutlined } from "@ant-design/icons";
@@ -16,6 +17,7 @@ export const InternalExportDetailModal: React.FC<Props> = ({
   data,
   onClose,
   onOpenUpdate,
+  onDelete,
   onCopy,
 }) => {
   if (!data) return null;
@@ -66,13 +68,16 @@ export const InternalExportDetailModal: React.FC<Props> = ({
         ]}
       />
       <div className="mt-4 flex justify-end gap-2">
+        {onDelete && checkCanPermission(data, "delete") && (
+          <Button danger onClick={() => onDelete(data)}>Xóa</Button>
+        )}
         <Button onClick={onClose}>Đóng</Button>
         {onCopy && (
           <Button icon={<CopyOutlined />} onClick={() => onCopy(data)}>
             Sao chép
           </Button>
         )}
-        {onOpenUpdate && (
+        {onOpenUpdate && checkCanPermission(data, "update") && (
           <Button type="primary" onClick={() => onOpenUpdate(data)}>
             Chỉnh sửa
           </Button>

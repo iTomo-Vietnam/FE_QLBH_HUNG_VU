@@ -147,7 +147,7 @@ export const DashboardPage: React.FC = () => {
                   type="button"
                   className={`border-b-2 px-1 pb-2 text-sm ${
                     revenueTypeView === value
-                      ? "border-pritext-primary font-semibold text-primary"
+                      ? "border-primary font-semibold text-primary"
                       : "border-transparent text-gray-500"
                   }`}
                   onClick={() => setRevenueTypeView(value as DashboardTypeView)}

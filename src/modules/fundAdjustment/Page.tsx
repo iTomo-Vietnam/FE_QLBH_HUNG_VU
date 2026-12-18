@@ -1,5 +1,6 @@
+import { CustomizeColumnButton } from "@/shared/components/table";
 import React from "react";
-import { AddButton, Panel, PanelFilter, SearchInput } from "@/shared/components";
+import { AddButton, Panel, ButtonFilter, SearchInput } from "@/shared/components";
 import { usePageState } from "@/shared/hooks/usePageState";
 import { checkSelection } from "@/shared/utils/common.util";
 import { SortOrder } from "@/shared/constants/enum";
@@ -28,18 +29,21 @@ export const FundAdjustmentPage: React.FC = () => {
   useNotificationDetailNavigation<FundAdjustment>(handleDetail);
 
   return <div className="flex h-full w-full gap-3">
-    <PanelFilter filterActive={isFilterActive} sortItems={sortItems} sortValue={{ sortBy, sortOrder }} onSortChange={pageAction.handleSortChange} rangerItems={rangerItems} rangerValue={ranger} onRangerChange={pageAction.handleRangerChange} filterUses={filterUses} onClearFilter={pageAction.resetFilter} />
     <div className="flex min-w-0 flex-1 flex-col gap-3">
       <div className="flex items-center justify-between gap-3">
         <SearchInput value={keyword} onSearch={pageAction.handleSearch} maxWidth={300} />
-        <AddButton title="Thêm phiếu" onOpenAdd={store.create ? handleOpenAdd : undefined} />
+        <div className="flex shrink-0 items-center gap-2">
+          <ButtonFilter filterActive={isFilterActive} sortItems={sortItems} sortValue={{ sortBy, sortOrder }} onSortChange={pageAction.handleSortChange} rangerItems={rangerItems} rangerValue={ranger} onRangerChange={pageAction.handleRangerChange} filterUses={filterUses} onClearFilter={pageAction.resetFilter} />
+          <CustomizeColumnButton tableKey="fund-adjustment-table" />
+          <AddButton title="Thêm phiếu" onOpenAdd={store.create ? handleOpenAdd : undefined} />
+        </div>
       </div>
       <Panel className="min-w-0 flex-1 p-1">
-        <FundAdjustmentTable dataSource={store.data} loading={store.loading} pagination={store.pagination} setPage={setPage} setSize={setSize} onEdit={handleEdit} onDelete={handleDelete} onViewDetail={handleDetail} onRow={(record: any) => ({ onClick: () => { if (!checkSelection()) handleDetail(record); } })} />
+        <FundAdjustmentTable dataSource={store.data} loading={store.loading} pagination={store.pagination} setPage={setPage} setSize={setSize} onViewDetail={handleDetail} />
       </Panel>
     </div>
     <FundAdjustmentAddUpdateModal open={open} editData={rowData} errors={store.errors} loading={store.creating || store.updating} onAdd={store.create} onEdit={store.update} onClose={() => pageAction.handleClose(false)} />
-    <FundAdjustmentDetailModal open={openDetail} data={rowData} onClose={pageAction.handleClose} onOpenUpdate={handleEdit} />
+    <FundAdjustmentDetailModal onDelete={handleDelete} open={openDetail} data={rowData} onClose={pageAction.handleClose} onOpenUpdate={handleEdit} />
   </div>;
 };
 

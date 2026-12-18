@@ -38,9 +38,22 @@ export const OrderProductSelect = ({
 
   const buildParams = useCallback(
     ({ keyword, page, isLocked }: { keyword: string; page: number; isLocked: boolean }) =>
-      ({ keyword, page, size: 10, isLocked }) as ProductQuery,
+      ({ keyword, page, size: 20, isLocked }) as ProductQuery,
     [],
   );
+
+  const [dropdownHeight, setDropdownHeight] = useState(() =>
+    typeof window !== "undefined" ? Math.round(window.innerHeight * 0.9) : 256,
+  );
+
+  useEffect(() => {
+    const handleResize = () => {
+      setDropdownHeight(Math.round(window.innerHeight * 0.9));
+    };
+
+    window.addEventListener("resize", handleResize);
+    return () => window.removeEventListener("resize", handleResize);
+  }, []);
 
   const { finalList, setList, loading, setKeywordTemp, unlock, handlePopupScroll } =
     useRemoteSelect<Product, ProductQuery>({
@@ -151,8 +164,8 @@ export const OrderProductSelect = ({
             ? "Tìm mã hoặc tên hàng để nhập (F3)"
             : "Tìm mã hoặc tên hàng để bán (F3)")
         }
+        listHeight={dropdownHeight}
         className={`!h-9 min-w-0 flex-1 ${create ? "rounded-e-none" : ""}`}
-        popupClassName="min-h-80"
         popupMatchSelectWidth={false}
         filterOption={false}
         onSearch={setKeywordTemp}

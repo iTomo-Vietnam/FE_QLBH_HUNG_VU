@@ -1,5 +1,6 @@
+import { CustomizeColumnButton } from "@/shared/components/table";
 import React, { useState } from "react";
-import { AddButton, Panel, PanelFilter, SearchInput } from "@/shared/components";
+import { AddButton, Panel, ButtonFilter, SearchInput } from "@/shared/components";
 import { StoreMultipleSelect } from "@/modules/store/components/Select";
 import { Store } from "@/shared/base/entity";
 import { usePageState } from "@/shared/hooks/usePageState";
@@ -123,38 +124,39 @@ export const StoreTransferPage: React.FC = () => {
   return (
     <div className="flex h-full w-full flex-col gap-3">
       <div className="flex min-h-0 flex-1 gap-3">
-        <PanelFilter
-          filterActive={
-            isFilterActive ||
-            statusValues.length > 0 ||
-            fromStores.length > 0 ||
-            toStores.length > 0
-          }
-          sortItems={sortItems}
-          sortValue={{ sortBy, sortOrder }}
-          onSortChange={pageAction.handleSortChange}
-          rangerItems={rangerItems}
-          rangerValue={ranger}
-          onRangerChange={pageAction.handleRangerChange}
-          filterUses={filterUses}
-          filterContent={storeFilterContent}
-          enumFilters={[
-            {
-              label: "Trạng thái",
-              items: Object.values(StoreTransferStatus).map((status) => ({
-                key: status,
-                label: storeTransferStatusLabels[status],
-              })),
-              value: statusValues,
-              onChange: handleStatusChange,
-            },
-          ]}
-          onClearFilter={handleClearFilter}
-        />
         <div className="flex min-w-0 flex-1 flex-col gap-3">
           <div className="flex items-center justify-between gap-3">
             <SearchInput value={keyword} onSearch={pageAction.handleSearch} maxWidth={300} />
             <div className="flex items-center gap-2">
+              <ButtonFilter
+                filterActive={
+                  isFilterActive ||
+                  statusValues.length > 0 ||
+                  fromStores.length > 0 ||
+                  toStores.length > 0
+                }
+                sortItems={sortItems}
+                sortValue={{ sortBy, sortOrder }}
+                onSortChange={pageAction.handleSortChange}
+                rangerItems={rangerItems}
+                rangerValue={ranger}
+                onRangerChange={pageAction.handleRangerChange}
+                filterUses={filterUses}
+                filterContent={storeFilterContent}
+                enumFilters={[
+                  {
+                    label: "Trạng thái",
+                    items: Object.values(StoreTransferStatus).map((status) => ({
+                      key: status,
+                      label: storeTransferStatusLabels[status],
+                    })),
+                    value: statusValues,
+                    onChange: handleStatusChange,
+                  },
+                ]}
+                onClearFilter={handleClearFilter}
+              />
+              <CustomizeColumnButton tableKey="store-transfer-table" />
               <AddButton
                 onOpenAdd={handleOpenAdd}
                 disabled={Boolean(store.create) && !currentStore}
@@ -173,12 +175,6 @@ export const StoreTransferPage: React.FC = () => {
               pagination={store.pagination}
               setPage={setPage}
               setSize={setSize}
-              onEdit={handleOpenEdit}
-              onDelete={handleDelete}
-              onExport={handleExport}
-              onImport={handleImport}
-              onCancel={handleCancel}
-              onCopy={store.create ? handleCopy : undefined}
               onViewDetail={handleOpenDetail}
             />
           </Panel>

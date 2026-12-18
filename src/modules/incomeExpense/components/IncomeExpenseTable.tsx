@@ -7,10 +7,10 @@ import {
   IncomeExpense,
   IncomeExpenseStatus,
   IncomeExpenseType,
-  incomeExpenseStatusMap,
-  incomeExpenseTypeMap,
+  paymentPartyLabels,
 } from "../incomeExpense.model";
 import { IncomeExpenseStatusTag, IncomeExpenseTypeTag } from "./Tag";
+import { getPayerInfo } from "../incomeExpense.util";
 
 interface IncomeExpenseTableProps extends ObjectTableProps {
   onViewDetail?: (record: IncomeExpense) => void;
@@ -26,34 +26,23 @@ export const IncomeExpenseTable: React.FC<IncomeExpenseTableProps> = ({
         title: "Số phiếu",
         dataIndex: "code",
         key: "code",
-        width: 140,
+        width: 100,
         fixed: "left",
         className: "code-column font-mono",
-        render: (value: string, record: IncomeExpense) => (
-          <button
-            type="button"
-            className="font-mono text-left text-primary hover:underline"
-            onClick={(event) => {
-              event.stopPropagation();
-              onViewDetail?.(record);
-            }}
-          >
-            {value}
-          </button>
-        ),
+        render: (value: string) => value,
       },
       {
         title: "Thời gian",
         dataIndex: "occurredAt",
         key: "occurredAt",
-        width: 150,
+        width: 120,
         render: (value: string) => formatDateTimeDDMMYYYY(value),
       },
       {
         title: "Loại",
         dataIndex: "type",
         key: "type",
-        width: 110,
+        width: 100,
         align: "center",
         render: (value: IncomeExpenseType) => <IncomeExpenseTypeTag value={value} />,
       },
@@ -61,13 +50,13 @@ export const IncomeExpenseTable: React.FC<IncomeExpenseTableProps> = ({
         title: "Số tiền",
         dataIndex: "amount",
         key: "amount",
-        width: 160,
+        width: 120,
         align: "right",
         render: (value: number, record: IncomeExpense) => (
           <span
             className={
               record.type === IncomeExpenseType.INCOME
-                ? "font-medium text-emerald-600"
+                ? "font-medium text-blue-600"
                 : "font-medium text-red-600"
             }
           >
@@ -78,21 +67,27 @@ export const IncomeExpenseTable: React.FC<IncomeExpenseTableProps> = ({
       {
         title: "Danh mục",
         key: "category",
-        width: 180,
+        width: 150,
         render: (_: unknown, record: IncomeExpense) =>
           record.category?.name || record.categorySnapshot?.name || "—",
       },
       {
-        title: "Đối tác",
-        key: "partner",
-        width: 200,
-        render: (_: unknown, record: IncomeExpense) =>
-          record.partner?.name || record.partnerSnapshot?.name || "—",
+        title: "Đối tượng",
+        key: "paymentPartyType",
+        dataIndex: "paymentPartyType",
+        width: 80,
+        render: (value: IncomeExpense["paymentPartyType"]) => paymentPartyLabels[value] || "—",
+      },
+      {
+        title: "Họ tên",
+        key: "payerName",
+        width: 150,
+        render: (record: IncomeExpense) => getPayerInfo(record)?.name || "—",
       },
       {
         title: "Quỹ",
         key: "fund",
-        width: 180,
+        width: 120,
         render: (_: unknown, record: IncomeExpense) =>
           record.fund?.name || record.fundSnapshot?.name || "—",
       },
@@ -101,6 +96,7 @@ export const IncomeExpenseTable: React.FC<IncomeExpenseTableProps> = ({
         dataIndex: "description",
         key: "description",
         width: 240,
+        hidden: true,
         render: (value: string | null) => value || "—",
       },
       {
@@ -108,6 +104,7 @@ export const IncomeExpenseTable: React.FC<IncomeExpenseTableProps> = ({
         dataIndex: "note",
         key: "note",
         width: 220,
+        hidden: true,
         render: (value: string | null) => value || "—",
       },
       {
@@ -120,10 +117,11 @@ export const IncomeExpenseTable: React.FC<IncomeExpenseTableProps> = ({
         render: (value: IncomeExpenseStatus) => <IncomeExpenseStatusTag value={value} />,
       },
     ],
-    [onViewDetail],
+    [],
   );
   return (
     <TableColumnConfig
+      onViewDetail={onViewDetail}
       columns={columns}
       itemName="phiếu thu chi"
       tableKey="income-expense-table"

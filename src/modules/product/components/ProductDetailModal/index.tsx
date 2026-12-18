@@ -1,5 +1,6 @@
+import { checkCanPermission } from "@/shared/utils/permission.util";
 import React, { useEffect, useState } from "react";
-import { Modal, Tabs } from "antd";
+import { Button, Modal, Tabs } from "antd";
 import { Product } from "../../product.model";
 import { DetailModalProps } from "@/shared/interfaces/common";
 import { InfoTab } from "./InfoTab";
@@ -13,6 +14,8 @@ export const ProductDetailModal: React.FC<DetailModalProps<Product>> = ({
   open,
   data,
   onClose,
+  onOpenUpdate,
+  onDelete,
 }) => {
   const [activeTab, setActiveTab] = useState("info");
   const { permissions } = useGlobalData();
@@ -57,7 +60,14 @@ export const ProductDetailModal: React.FC<DetailModalProps<Product>> = ({
       }
       open={open}
       onCancel={onClose}
-      footer={null}
+      footer={<>
+          {onDelete && checkCanPermission(data, "delete") && (
+          <Button danger onClick={() => onDelete(data)}>Xóa</Button>
+        )}
+          {onOpenUpdate && checkCanPermission(data, "update") && (
+            <Button type="primary" onClick={() => onOpenUpdate(data)}>Chỉnh sửa</Button>
+          )}
+        </>}
       centered
       destroyOnClose
       width={1280}

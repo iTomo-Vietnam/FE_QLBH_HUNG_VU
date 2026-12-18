@@ -40,7 +40,7 @@ const createImportedLine = (product: Product, unit: any, quantity: number, unitP
   unitId: unit?.id || product.baseUnitId,
   unit: unit || null,
   unitSnapshot: unit ? { id: unit.id, name: unit.name } : null,
-  conversionRateAtTime: 1,
+  conversionRateAtTime: Number(product.extraUnits?.find(item => item.unitId === unit?.id)?.conversionRate || 1),
   quantity,
   unitPrice,
   subTotal: quantity * unitPrice,

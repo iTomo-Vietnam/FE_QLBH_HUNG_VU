@@ -1,3 +1,4 @@
+import { CustomizeColumnButton } from "@/shared/components/table";
 import React from "react";
 import { usePageState } from "@/shared/hooks/usePageState";
 import { SearchInput } from "@/shared/components";
@@ -28,6 +29,7 @@ const PartnerDebtOffsetPage: React.FC = () => {
         </div>
         <div className="flex items-center gap-3">
           <SearchInput value={keyword} onSearch={pageAction.handleSearch} maxWidth={340} />
+          <CustomizeColumnButton tableKey="partnerDebtOffset-table" />
           <AddButton title="Thêm mới" />
         </div>
       </div>

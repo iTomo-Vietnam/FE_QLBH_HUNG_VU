@@ -63,6 +63,7 @@ export interface DetailModalProps<T> {
   type?: string;
   onEdit?: (data: Partial<T>) => void;
   onOpenUpdate?: (data: T) => void;
+  onDelete?: (data: T) => void;
   onClose: () => void;
 }
 

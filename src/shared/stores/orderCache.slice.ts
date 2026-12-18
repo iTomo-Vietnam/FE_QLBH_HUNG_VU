@@ -36,6 +36,7 @@ export interface CachedOrder {
   paymentMode?: PaymentMode;
   discountType?: "amount" | "percent";
   discountValue?: number;
+  vatMode?: "order" | "line";
   taxType?: "amount" | "percent";
   taxValue?: number;
   returnDiscountType?: "amount" | "percent";

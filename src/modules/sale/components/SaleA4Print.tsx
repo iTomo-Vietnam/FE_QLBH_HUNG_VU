@@ -35,6 +35,7 @@ interface SaleA4PrintProps {
 }
 export const SaleA4Print: React.FC<SaleA4PrintProps> = ({ data, index = 1, length = 1 }) => {
   const lines = data.lines || [];
+  const lineVat = data.vatMode === "line";
   const totalQuantity = lines.reduce((sum, line) => sum + Number(line.quantity || 0), 0);
   const totalTaxAmount = data.taxAmount || 0;
   const total = Number(data.totalAmount || 0);
@@ -100,6 +101,7 @@ export const SaleA4Print: React.FC<SaleA4PrintProps> = ({ data, index = 1, lengt
             <th style={{ width: 50 }}>ĐVT</th>
             <th style={{ width: 62 }}>Số lượng</th>
             <th style={{ width: 95 }}>Đơn giá</th>
+            {lineVat && <><th>Giảm giá</th><th>VAT (%)</th><th>Tiền VAT</th></>}
             <th style={{ width: 105 }}>Thành tiền</th>
           </tr>
         </thead>
@@ -112,7 +114,14 @@ export const SaleA4Print: React.FC<SaleA4PrintProps> = ({ data, index = 1, lengt
               <td className="text-center">{getLineUnit(line)}</td>
               <td className="text-right">{formatQuantity(line.quantity) || "0"}</td>
               <td className="text-right">{formatMoney(line.unitPrice) || "0"}</td>
-              <td className="text-right">{formatMoney(line.subTotal) || "0"}</td>
+              {lineVat && <>
+                <td className="text-right">{formatMoney(line.discountAmount) || "0"}</td>
+                <td className="text-right">{Number(line.taxRate || 0)}%</td>
+                <td className="text-right">{formatMoney(line.taxAmount) || "0"}</td>
+              </>}
+              <td className="text-right">{formatMoney(lineVat
+                ? Number(line.subTotal) - Number(line.discountAmount || 0) + Number(line.taxAmount || 0)
+                : line.subTotal) || "0"}</td>
             </tr>
           ))}
 
@@ -121,8 +130,10 @@ export const SaleA4Print: React.FC<SaleA4PrintProps> = ({ data, index = 1, lengt
               Tổng cộng
             </td>
             <td className="text-right font-semibold">{formatQuantity(totalQuantity) || "0"}</td>
-            <td />
-            <td className="text-right font-semibold">{formatMoney(data.grossAmount) || "0"}</td>
+            <td colSpan={lineVat ? 4 : 1} />
+            <td className="text-right font-semibold">{formatMoney(lineVat
+              ? Number(data.netAmount) + Number(data.taxAmount)
+              : data.grossAmount) || "0"}</td>
           </tr>
         </tbody>
       </table>
