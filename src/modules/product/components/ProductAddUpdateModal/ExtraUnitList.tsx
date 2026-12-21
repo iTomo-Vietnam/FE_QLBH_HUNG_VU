@@ -9,6 +9,7 @@ import { PartialProps } from ".";
 import { useAutoResetItem } from "@/shared/hooks/useAutoResetItem";
 import { collectUnits } from "../../product.util";
 import { InputMoney, InputQuantity } from "@/shared/components";
+import { usePricePermission } from "../../usePricePermission";
 
 export const ExtraUnitList: React.FC<PartialProps> = ({ form }) => {
   const formValues = Form.useWatch([], form) || {};
@@ -16,6 +17,7 @@ export const ExtraUnitList: React.FC<PartialProps> = ({ form }) => {
   const baseUnit = Form.useWatch("baseUnit", form);
   const baseUnitName = baseUnit?.name || "ĐVCB";
   const [selectedUnit, setSelectedUnit] = useAutoResetItem<Attribute>();
+  const { canSalePrice } = usePricePermission();
 
   const hideUnits = collectUnits(formValues);
 
@@ -38,7 +40,13 @@ export const ExtraUnitList: React.FC<PartialProps> = ({ form }) => {
                     const unit = values?.[0];
                     if (!unit) return;
                     setSelectedUnit(unit);
-                    add({ unitId: unit.id, unit, conversionRate: 1, isPurchaseUnit: false });
+                    add({
+                      unitId: unit.id,
+                      unit,
+                      conversionRate: 1,
+                      salePrice: canSalePrice ? undefined : 0,
+                      isPurchaseUnit: false,
+                    });
                   }}
                 />
               </div>
@@ -79,7 +87,8 @@ export const ExtraUnitList: React.FC<PartialProps> = ({ form }) => {
                       name={[name, "salePrice"]}
                       label={<Label title="Giá bán" />}
                       className="mb-0 w-56"
-                      rules={[{ required: true, message: "Nhập giá bán" }]}
+                      hidden={!canSalePrice}
+                      rules={canSalePrice ? [{ required: true, message: "Nhập giá bán" }] : []}
                     >
                       <InputMoney
                         placeholder="Đơn giá bán"
