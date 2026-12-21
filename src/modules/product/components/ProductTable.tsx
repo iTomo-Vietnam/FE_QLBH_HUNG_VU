@@ -11,6 +11,7 @@ import { formatMoney } from "@/shared/utils/number.util";
 import { getMainFile } from "@/shared/utils";
 import { useGlobalData } from "@/shared/hooks";
 import { getCostPriceMap } from "../product.util";
+import { usePricePermission } from "../usePricePermission";
 
 interface Props extends ObjectTableProps {
   onViewDetail?: (r: Product) => void;
@@ -18,7 +19,55 @@ interface Props extends ObjectTableProps {
 
 export const ProductTable: React.FC<Props> = ({ onViewDetail, ...rest }) => {
   const { currentStore } = useGlobalData();
-  const columns = useMemo(
+  const { canSalePrice, canCostPrice } = usePricePermission();
+
+  const getPriceColumns = (): ColumnsConfigType<Product> => {
+    const result: ColumnsConfigType<Product> = [];
+
+    if (canSalePrice) {
+      result.push({
+        title: "Giá bán",
+        dataIndex: "salePrice",
+        key: "salePrice",
+        width: 130,
+        align: "right",
+        render: (v: number) => formatMoney(v),
+      });
+    }
+
+    if (canCostPrice) {
+      result.push({
+        title: "Giá vốn",
+        dataIndex: "storeProducts",
+        key: "costPrice",
+        width: 130,
+        align: "right",
+        render: (storeProducts: Product["storeProducts"], record: Product) => {
+          if (!storeProducts || storeProducts.length === 0) return "";
+          if (currentStore) {
+            const storeProduct = storeProducts.find((sp) => sp.storeId === currentStore.id);
+            return formatMoney(storeProduct?.costPrice);
+          }
+
+          const costPriceMap = getCostPriceMap(record);
+
+          return (
+            <div className="flex flex-col items-end">
+              {Object.entries(costPriceMap).map(([costPrice, storeNames]) => (
+                <span key={costPrice} title={storeNames.join(", ")}>
+                  {costPrice}
+                </span>
+              ))}
+            </div>
+          );
+        },
+      });
+    }
+
+    return result;
+  };
+
+  const columns: ColumnsConfigType<Product> = useMemo(
     (): ColumnsConfigType<Product> => [
       {
         title: "Ảnh",
@@ -63,40 +112,7 @@ export const ProductTable: React.FC<Props> = ({ onViewDetail, ...rest }) => {
         key: "group",
         width: 120,
       },
-      {
-        title: "Giá bán",
-        dataIndex: "salePrice",
-        key: "salePrice",
-        width: 130,
-        align: "right",
-        render: (v: number) => formatMoney(v),
-      },
-      {
-        title: "Giá vốn",
-        dataIndex: "storeProducts",
-        key: "costPrice",
-        width: 130,
-        align: "right",
-        render: (storeProducts: Product["storeProducts"], record: Product) => {
-          if (!storeProducts || storeProducts.length === 0) return "";
-          if (currentStore) {
-            const storeProduct = storeProducts.find((sp) => sp.storeId === currentStore.id);
-            return formatMoney(storeProduct?.costPrice);
-          }
-
-          const costPriceMap = getCostPriceMap(record);
-
-          return (
-            <div className="flex flex-col items-end">
-              {Object.entries(costPriceMap).map(([costPrice, storeNames]) => (
-                <span key={costPrice} title={storeNames.join(", ")}>
-                  {costPrice}
-                </span>
-              ))}
-            </div>
-          );
-        },
-      },
+      ...getPriceColumns(),
       {
         title: "Thương hiệu",
         dataIndex: ["brand", "name"],
@@ -170,7 +186,7 @@ export const ProductTable: React.FC<Props> = ({ onViewDetail, ...rest }) => {
         },
       },
     ],
-    [],
+    [canSalePrice, canCostPrice, currentStore],
   );
 
   return (

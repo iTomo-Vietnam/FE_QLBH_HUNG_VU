@@ -8,6 +8,7 @@ import { getMainFile } from "@/shared/utils/file.util";
 import { Product } from "../../product.model";
 import { useGlobalData } from "@/shared/hooks";
 import { collectLocations } from "../../product.util";
+import { usePricePermission } from "../../usePricePermission";
 
 const SummaryCard: React.FC<{
   label: string;
@@ -71,6 +72,7 @@ const ProductPriceHistoryList: React.FC<{ data: Product }> = ({ data }) => {
 
 export const InfoTab: React.FC<{ data: Product }> = ({ data }) => {
   const { currentStore } = useGlobalData();
+  const { canSalePrice, canCostPrice } = usePricePermission();
   const stockMetadata = data.stockMetadata;
   const stocksByStore = Object.entries(stockMetadata?.byStore || {});
   const storeNameById = new Map(
@@ -102,9 +104,11 @@ export const InfoTab: React.FC<{ data: Product }> = ({ data }) => {
               <InfoField label="Nhóm">{data.group?.name || data.groupId}</InfoField>
               <InfoField label="Thương hiệu">{data.brand?.name || data.brandId}</InfoField>
               <InfoField label="Đơn vị cơ bản">{data.baseUnit?.name || data.baseUnitId}</InfoField>
-              <InfoField label="Giá bán">
-                {formatMoney(data.salePrice) || "0"} / {data.baseUnit?.name || "ĐVT"}
-              </InfoField>
+              {canSalePrice && (
+                <InfoField label="Giá bán">
+                  {formatMoney(data.salePrice) || "0"} / {data.baseUnit?.name || "ĐVT"}
+                </InfoField>
+              )}
               <InfoField label="Vị trí" className="col-span-2">
                 {locations.map((location) => location.name).join(", ") || (
                   <span className="text-secondary italic">Chưa thiết lập</span>
@@ -182,7 +186,9 @@ export const InfoTab: React.FC<{ data: Product }> = ({ data }) => {
                     1 {unit.unit?.name || "ĐVT"} = {formatQuantity(unit.conversionRate) || "0"}{" "}
                     {data.baseUnit?.name || "ĐVT"}
                   </InfoField>
-                  <InfoField label="Giá bán">{formatMoney(unit.salePrice) || "0"}</InfoField>
+                  {canSalePrice && (
+                    <InfoField label="Giá bán">{formatMoney(unit.salePrice) || "0"}</InfoField>
+                  )}
                 </div>
               </div>
             ))}
@@ -192,7 +198,7 @@ export const InfoTab: React.FC<{ data: Product }> = ({ data }) => {
         )}
       </section>
 
-      <ProductPriceHistoryList data={data} />
+      {canCostPrice && <ProductPriceHistoryList data={data} />}
     </div>
   );
 };

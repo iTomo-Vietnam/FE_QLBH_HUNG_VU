@@ -25,6 +25,7 @@ import { File as StoredFile } from "@/shared/interfaces/file";
 import { ExtraUnitList } from "./ExtraUnitList";
 import { StoreProductList } from "./StoreProductList";
 import { ProductImageUploadBox } from "../ProductImageUploadBox";
+import { usePricePermission } from "../../usePricePermission";
 
 export interface PartialProps {
   form: FormInstance<Product>;
@@ -47,6 +48,7 @@ export const ProductAddUpdateModal: React.FC<AddUpdateModalProps<Product>> = ({
   onClose,
 }) => {
   const { showFormErrorMessages } = useAppMessage();
+  const { canSalePrice } = usePricePermission();
   const [form] = Form.useForm<Product>();
   const createIdRef = useRef(randomId());
   const id = editData?.id || createIdRef.current;
@@ -108,7 +110,6 @@ export const ProductAddUpdateModal: React.FC<AddUpdateModalProps<Product>> = ({
         onFinish={onFinish}
         onFinishFailed={showFormErrorMessages}
         className="flex h-full w-full flex-col"
-        
       >
         <Tabs
           activeKey={activeTab}
@@ -192,19 +193,24 @@ export const ProductAddUpdateModal: React.FC<AddUpdateModalProps<Product>> = ({
                     </Form.Item>
                     <Form.Item name="baseUnit" hidden />
                   </Col>
-                  <Col xs={8}>
-                    <Form.Item name="salePrice" label={<Label title="Giá bán" required />}>
-                      <InputMoney
-                        notRightAlign
-                        placeholder="Đơn giá theo ĐVT cơ bản"
-                        suffix={
-                          <span className="text-xs italic text-gray-400">
-                            VNĐ/{baseUnit?.name || "ĐVT"}
-                          </span>
-                        }
-                      />
-                    </Form.Item>
-                  </Col>
+                  {/* Không có quyền bán/hoàn hàng: ẩn giá bán nhưng giữ giá trị cũ khi lưu */}
+                  {canSalePrice ? (
+                    <Col xs={8}>
+                      <Form.Item name="salePrice" label={<Label title="Giá bán" required />}>
+                        <InputMoney
+                          notRightAlign
+                          placeholder="Đơn giá theo ĐVT cơ bản"
+                          suffix={
+                            <span className="text-xs italic text-gray-400">
+                              VNĐ/{baseUnit?.name || "ĐVT"}
+                            </span>
+                          }
+                        />
+                      </Form.Item>
+                    </Col>
+                  ) : (
+                    <Form.Item name="salePrice" hidden />
+                  )}
                   <Col xs={8}>
                     <div className="flex w-full items-end">
                       <Form.Item
