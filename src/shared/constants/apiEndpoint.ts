@@ -125,6 +125,7 @@ export const apiEndpoint = {
     resendOtp: "/auth/resend-otp",
     resetPassword: "/auth/reset-password",
     notification: { base: "/auth/notifications", all: "/auth/notifications/all" },
+    deviceToken: "/auth/device-token",
     setting: "/auth/settings",
   },
   role: { base: "/role" },

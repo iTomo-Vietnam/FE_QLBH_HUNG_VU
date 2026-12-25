@@ -8,8 +8,13 @@ import type { CachedOrder, PaymentMode, PosOrderType } from "@/shared/stores/ord
 import { addNewCache, removeOrderCache } from "@/shared/stores/orderCache.slice";
 import type { PosPayment, PosTotals } from "../components/PosInvoiceInfo";
 import { calculateLineVat } from "../lineVat";
-import { emptyOrder, getReceiptAmounts } from "../pos.utils";
-import { Order, OrderType, SurplusMode } from "../order.model";
+import {
+  emptyOrder,
+  getActivePayments,
+  getPaymentSurplus,
+  getReceiptAmounts,
+} from "../pos.utils";
+import { Order, OrderType } from "../order.model";
 import { privateRoutesName } from "@/shared/constants/routerName";
 import { FundType } from "@/modules/fund/fund.model";
 
@@ -111,8 +116,16 @@ export const usePosSubmit = ({
         surplusMode: selectedSurplusMode,
         ...data
       } = activeOrder;
-      const surplusMode: SurplusMode =
-        activeOrder.partnerId && selectedSurplusMode === "debt" ? "debt" : "refund";
+      const paymentDue =
+        type === OrderType.SALE
+          ? totals.totalAmount
+          : exchangeTotals.totalAmount - returnTotals.totalAmount;
+      const { mode: surplusMode, isBlocked: isSurplusBlocked } = getPaymentSurplus(
+        getActivePayments(payments, paymentMode),
+        Math.max(0, paymentDue),
+        selectedSurplusMode,
+        Boolean(activeOrder.partnerId),
+      );
       const isPacking = type === OrderType.SALE && mode !== "edit";
       const selectedPaymentAmount = Math.max(
         0,
@@ -141,6 +154,12 @@ export const usePosSubmit = ({
         }))
         .filter((item) => item.amount > 0)
         .map(({ fund, ...item }) => ({ ...item, fundId: item.fundId || null }));
+      // Cửa hàng trả tiền cho khách (đơn trả hàng) thì không có tiền thừa.
+      const isCustomerPaying = type === OrderType.SALE || paymentDue > 0;
+      if (!print && isCustomerPaying && isSurplusBlocked) {
+        message.error("Khách chuyển khoản thừa: chọn khách hàng để ghi nợ hoặc thu đúng số tiền đơn");
+        return false;
+      }
       if (!print && paymentItems.some((item) => !item.fundId)) {
         message.error("Vui lòng chọn quỹ thanh toán");
         return false;

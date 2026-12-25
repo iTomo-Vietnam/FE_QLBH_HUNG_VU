@@ -17,7 +17,7 @@ import QRCode from "qrcode";
 import { PosAction, PosPayment, PosTotals } from "./PosInvoiceInfo";
 import { CustomerDebtInfo } from "./CustomerDebtInfo";
 import { PaymentSurplus } from "./PaymentSurplus";
-import { autoFillPayments, getActivePayments } from "../pos.utils";
+import { autoFillPayments } from "../pos.utils";
 
 interface Props {
   activeOrder: CachedOrder;
@@ -433,11 +433,12 @@ export const SaleReturnInvoiceInfo: React.FC<Props> = ({
             )}
             {isCustomerPaying && !readOnly && (
               <PaymentSurplus
-                payments={getActivePayments(payments, paymentMode)}
+                payments={payments}
+                paymentMode={paymentMode}
                 paymentDue={paymentDue}
                 value={activeOrder.surplusMode}
                 hasPartner={Boolean(activeOrder.partnerId)}
-                onChange={(surplusMode) => updateActive({ surplusMode })}
+                updateActive={updateActive}
               />
             )}
           </>

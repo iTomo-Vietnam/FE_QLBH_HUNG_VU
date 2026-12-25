@@ -30,6 +30,7 @@
     "dayjs": "^1.11.13",
     "emoji-picker-react": "^4.13.3",
     "exceljs": "^3.4.0",
+    "firebase": "^13.5.1",
     "fs": "^0.0.1-security",
     "html2canvas": "^1.4.1",
     "jspdf": "^4.2.1",

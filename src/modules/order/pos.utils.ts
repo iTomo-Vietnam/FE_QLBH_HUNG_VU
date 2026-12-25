@@ -91,6 +91,31 @@ export const getReceiptAmounts = (
   return [Math.min(cash, due - bankReceipt), bankReceipt];
 };
 
+/**
+ * Tiền khách trả thừa và cách xử lý. Có chuyển khoản thì phần thừa luôn ghi nợ,
+ * vì tiền đã vào quỹ ngân hàng; khách lẻ không có công nợ nên bị chặn.
+ */
+export const getPaymentSurplus = (
+  activePayments: Array<{ amount?: number }>,
+  due: number,
+  selectedMode: SurplusMode | undefined,
+  hasPartner: boolean,
+): { surplus: number; hasBank: boolean; mode: SurplusMode; isBlocked: boolean } => {
+  const paid = activePayments.reduce((sum, item) => sum + Number(item.amount || 0), 0);
+  // Lệch dưới 1 đồng là do làm tròn, không phải tiền thừa.
+  const surplus = paid - due >= 1 ? paid - due : 0;
+  const hasBank = Number(activePayments[1]?.amount || 0) > 0;
+  const isBankSurplus = surplus > 0 && hasBank;
+  const wantsDebt = isBankSurplus || selectedMode === "debt";
+
+  return {
+    surplus,
+    hasBank,
+    mode: hasPartner && wantsDebt ? "debt" : "refund",
+    isBlocked: isBankSurplus && !hasPartner,
+  };
+};
+
 const CACHE_META_FIELDS = new Set(["id", "tempId", "label", "mode", "sourceId", "initialOrder", ...ORDER_STATE_FIELDS]);
 
 const comparableCacheData = (cache: Partial<CachedOrder>) =>

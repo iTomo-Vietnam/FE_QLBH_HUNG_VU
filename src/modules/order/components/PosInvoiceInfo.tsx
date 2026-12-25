@@ -24,7 +24,7 @@ import { BalanceSalePricesModal } from "./BalanceSalePricesModal";
 import type { PosLine } from "./OrderLineTable";
 import { CustomerDebtInfo } from "./CustomerDebtInfo";
 import { PaymentSurplus } from "./PaymentSurplus";
-import { autoFillPayments, getActivePayments } from "../pos.utils";
+import { autoFillPayments } from "../pos.utils";
 
 export interface PosTotals {
   grossAmount: number;
@@ -426,11 +426,12 @@ export const PosInvoiceInfo: React.FC<Props> = ({
         )}
 
         <PaymentSurplus
-          payments={getActivePayments(payments, paymentMode)}
+          payments={payments}
+          paymentMode={paymentMode}
           paymentDue={paymentDue}
           value={activeOrder.surplusMode}
           hasPartner={Boolean(activeOrder.partnerId)}
-          onChange={(surplusMode) => updateActive({ surplusMode })}
+          updateActive={updateActive}
         />
         {type === OrderType.SALE && paymentDifference < 0 && (
           <SummaryRow label="Khách còn nợ đơn này" value={Math.abs(paymentDifference)} />
