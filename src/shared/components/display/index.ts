@@ -18,6 +18,7 @@ export * from "./Panel";
 export * from "./ProgressDetail";
 export * from "./SortableItem";
 export * from "./TableCell";
+export * from "./StickyTableEmpty";
 export * from "./Tag";
 export * from "./Title";
 export * from "./WelcomeScreen";

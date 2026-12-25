@@ -24,6 +24,7 @@ export const privateRoutesName = {
 
   // TODO: Bán hàng
   sale: "/sales",
+  salePacking: "/sales/packing/:id",
   saleReturn: "/sales-returns",
 
   // TODO: Hàng hóa
@@ -172,6 +173,11 @@ export const routeTitleMap: RouteTitleMap = {
     path: privateRoutesName.sale,
     title: "Hóa đơn",
     subtitle: "Danh sách hóa đơn bán hàng",
+  },
+  salePacking: {
+    path: privateRoutesName.salePacking,
+    title: "Soạn hàng",
+    subtitle: "Soạn hàng cho đơn bán",
   },
   saleReturn: {
     path: privateRoutesName.saleReturn,

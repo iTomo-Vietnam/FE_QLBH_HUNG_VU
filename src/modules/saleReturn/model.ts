@@ -1,5 +1,5 @@
 import { ApiRequestQuery } from "@/shared/interfaces/api";
-import { Order, OrderStatus, OrderType } from "@/modules/order/order.model";
+import { BaseOrderStatuses, Order, OrderStatus, OrderType } from "@/modules/order/order.model";
 import { Partner } from "@/modules/partner/partner.model";
 
 export { OrderStatus, OrderType };
@@ -28,12 +28,13 @@ export interface SaleReturnQuery extends ApiRequestQuery {
 }
 
 export const saleReturnStatusMap: Record<OrderStatus, string> = {
+  [OrderStatus.PENDING_PACKING]: "Chờ soạn",
   [OrderStatus.DRAFT]: "Phiếu tạm",
   [OrderStatus.COMPLETED]: "Đã HT",
   [OrderStatus.CANCELED]: "Đã hủy",
 };
 
-export const saleReturnStatusItems = Object.values(OrderStatus).map((value) => ({
+export const saleReturnStatusItems = BaseOrderStatuses.map((value) => ({
   key: value,
   label: saleReturnStatusMap[value],
 }));

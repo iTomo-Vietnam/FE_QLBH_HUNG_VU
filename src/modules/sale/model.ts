@@ -12,6 +12,7 @@ export interface SaleQuery extends ApiRequestQuery {
   customerIds?: string[];
   creatorIds?: string[];
   completerIds?: string[];
+  packerIds?: string[];
   shipperIds?: string[];
   productId?: string;
   productIds?: string[];
@@ -29,7 +30,8 @@ export interface SaleQuery extends ApiRequestQuery {
 }
 
 export const saleStatusMap: Record<OrderStatus, string> = {
-  [OrderStatus.DRAFT]: "Đơn tạm",
+  [OrderStatus.PENDING_PACKING]: "Chờ soạn",
+  [OrderStatus.DRAFT]: "Chờ thanh toán",
   [OrderStatus.COMPLETED]: "Đã HT",
   [OrderStatus.CANCELED]: "Đã hủy",
 };

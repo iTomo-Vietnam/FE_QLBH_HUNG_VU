@@ -27,6 +27,7 @@ const PurchasePage: React.FC = () => {
     OrderStatus.DRAFT,
     OrderStatus.COMPLETED,
   ]);
+  const [hasCostPriceChange, setHasCostPriceChange] = useState<boolean>();
   const [barcodeData, setBarcodeData] = useState<Purchase>();
   const handledDefaultCreateState = useRef<unknown>();
   const {
@@ -61,6 +62,7 @@ const PurchasePage: React.FC = () => {
       sortOrder,
       reload,
       statuses: statusValues,
+      hasCostPriceChange,
       ...filter,
       ...ranger,
     },
@@ -141,6 +143,7 @@ const PurchasePage: React.FC = () => {
             <ButtonFilter
               filterActive={
                 isFilterActive ||
+                Boolean(hasCostPriceChange) ||
                 statusValues.length !== 2 ||
                 !statusValues.includes(OrderStatus.DRAFT) ||
                 !statusValues.includes(OrderStatus.COMPLETED)
@@ -155,6 +158,7 @@ const PurchasePage: React.FC = () => {
               onClearFilter={() => {
                 pageAction.resetFilter();
                 setStatusValues([OrderStatus.DRAFT, OrderStatus.COMPLETED]);
+                setHasCostPriceChange(undefined);
               }}
               enumFilters={[
                 {
@@ -163,6 +167,15 @@ const PurchasePage: React.FC = () => {
                   value: statusValues,
                   onChange: (values: string[]) => {
                     setStatusValues(values as OrderStatus[]);
+                    setPage(1);
+                  },
+                },
+                {
+                  label: "Giá vốn",
+                  items: [{ key: "changed", label: "Có thay đổi giá vốn" }],
+                  value: hasCostPriceChange ? "changed" : undefined,
+                  onChange: (value?: string) => {
+                    setHasCostPriceChange(value ? true : undefined);
                     setPage(1);
                   },
                 },

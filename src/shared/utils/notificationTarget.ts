@@ -1,5 +1,5 @@
 import { privateRoutesName } from "@/shared/constants/routerName";
-import { NotificationType } from "@/shared/constants/enum";
+import { ActionType, NotificationType } from "@/shared/constants/enum";
 import { Module, PermissionStructure } from "@/shared/constants/permission";
 import { checkPermission } from "@/shared/utils/permission.util";
 import { Notification } from "@/shared/interfaces/notification";
@@ -129,6 +129,28 @@ export const getNotificationTarget = (
     (item.type === NotificationType.PURCHASE ? "purchase" : undefined) ||
     (entityType ? getOrderModule(entityType) : undefined) ||
     (entityType === "order" ? getOrderModuleFromBody(item.body) : undefined);
+
+  // Đơn cần soạn: người có quyền soạn được đưa thẳng tới màn soạn hàng.
+  // BE trả action chữ thường nên so sánh không phân biệt hoa thường.
+  if (
+    orderModule === "sale" &&
+    normalized(item.action) === normalized(ActionType.ASSIGN) &&
+    entityId
+  ) {
+    const target = buildTarget(
+      item,
+      "sale",
+      permissions,
+      isAdmin,
+      entityId,
+      storeId,
+      storePermissions,
+    );
+    const scopedPermissions = storeId && storePermissions ? storePermissions[storeId] : permissions;
+    if (target && (isAdmin || checkPermission(scopedPermissions || null, "sale", "pack")))
+      return { ...target, path: privateRoutesName.salePacking.replace(":id", entityId) };
+    return target;
+  }
 
   if (
     orderModule &&

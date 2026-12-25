@@ -7,7 +7,8 @@ import { FundSelect } from "@/modules/fund/components/Select";
 import { Fund, FundType } from "@/modules/fund/fund.model";
 import { Partner } from "@/modules/partner/partner.model";
 import { CustomerAddSelect } from "@/modules/partner/components/Select";
-import { OrderType } from "@/modules/order/order.model";
+import { OrderStatus, OrderType } from "@/modules/order/order.model";
+import { SaleStatusTag } from "@/modules/sale/components/Tag";
 import { bank_bin_map } from "@/shared/constants/option/bank";
 import { DiscountType } from "@/shared/constants/enum";
 import { InputMoney, OrderValueInput } from "@/shared/components";
@@ -21,6 +22,9 @@ import { QrPay } from "@/shared/utils/qrcode";
 import QRCode from "qrcode";
 import { BalanceSalePricesModal } from "./BalanceSalePricesModal";
 import type { PosLine } from "./OrderLineTable";
+import { CustomerDebtInfo } from "./CustomerDebtInfo";
+import { PaymentSurplus } from "./PaymentSurplus";
+import { autoFillPayments, getActivePayments } from "../pos.utils";
 
 export interface PosTotals {
   grossAmount: number;
@@ -36,6 +40,9 @@ export type PosPayment = Record<string, any> & {
   fund?: Fund;
 };
 
+/** Thao tác lưu trên màn bán hàng. */
+export type PosAction = "print" | "save" | "send" | "savePack" | "pay";
+
 interface Props {
   type: PosOrderType;
   activeOrder: CachedOrder;
@@ -48,7 +55,9 @@ interface Props {
   updatePayment: (values: Record<string, unknown>, index?: number) => void;
   payments: PosPayment[];
   changePaymentMode: (mode: PaymentMode) => void;
-  onSubmit: (print?: boolean) => void;
+  onAction: (action: PosAction) => void;
+  canPack: boolean;
+  canPay: boolean;
   loading?: boolean;
 }
 
@@ -64,7 +73,9 @@ export const PosInvoiceInfo: React.FC<Props> = ({
   updateActive,
   updatePayment,
   changePaymentMode,
-  onSubmit,
+  onAction,
+  canPack,
+  canPay,
   loading,
 }) => {
   const [balanceOpen, setBalanceOpen] = useState(false);
@@ -95,20 +106,26 @@ export const PosInvoiceInfo: React.FC<Props> = ({
     // input editable afterwards.
     if (isDifferentOrder || !previous || !isPaymentDueChanged) return;
 
-    updatePayment({ amount: paymentDue });
-  }, [activeOrder.id, paymentDue, updatePayment]);
+    updateActive({ incomeExpenses: autoFillPayments(payments, paymentMode, paymentDue) });
+  }, [activeOrder.id, paymentDue, paymentMode, payments, updateActive]);
 
-  // const cashAmountOptions = useMemo(() => {
-  //   if (!paymentDue || paymentDue <= 0) return [];
+  /** Kết hợp: nhập chuyển khoản thì tiền mặt tự tính phần còn lại nếu chưa sửa tay. */
+  const updateBankAmount = (amount: number) => {
+    const cash = Number(cashPayment.amount || 0);
+    const isAutoCash = cash === Math.max(0, paymentDue - Number(bankPayment.amount || 0));
+    if (paymentMode !== "combined" || !isAutoCash) {
+      updatePayment({ amount }, 1);
+      return;
+    }
+    updateActive({
+      incomeExpenses: autoFillPayments(
+        [cashPayment, { ...bankPayment, amount }],
+        "combined",
+        paymentDue,
+      ),
+    });
+  };
 
-  //   const rounded = Math.ceil(paymentDue / 10_000) * 10_000;
-  //   const nextStep = rounded < 100_000 ? 10_000 : rounded < 500_000 ? 50_000 : 100_000;
-  //   const nextHundred = Math.ceil((rounded + nextStep) / 100_000) * 100_000;
-
-  //   return [...new Set([paymentDue, rounded, rounded + nextStep, nextHundred, 500_000])].filter(
-  //     (amount) => amount >= paymentDue,
-  //   );
-  // }, [paymentDue]);
   const cashAmountOptions = useMemo(
     () =>
       paymentMode === "combined"
@@ -152,6 +169,30 @@ export const PosInvoiceInfo: React.FC<Props> = ({
   }, [activeOrder.code, bankFund, bankPayment.amount, paymentDue, paymentMode, type]);
 
   const paymentDifference = paidAmount - paymentDue;
+  const isEditing = activeOrder.mode === "edit";
+  const isPendingPacking = activeOrder.status === OrderStatus.PENDING_PACKING;
+  const isWaitingPayment = isEditing && activeOrder.status === OrderStatus.DRAFT;
+  const packerName =
+    (activeOrder.packer as { name?: string } | null)?.name ||
+    (activeOrder.packerSnapshot as { name?: string } | null)?.name;
+  const actions: { key: PosAction; label: string; primary?: boolean }[] = !isEditing
+    ? canPack
+      ? [
+          { key: "send", label: "LƯU" },
+          { key: "savePack", label: "LƯU & SOẠN", primary: true },
+        ]
+      : [{ key: "send", label: "GỬI KHO", primary: true }]
+    : isPendingPacking && canPack
+      ? [
+          { key: "save", label: "CẬP NHẬT" },
+          { key: "savePack", label: "LƯU & SOẠN", primary: true },
+        ]
+      : isWaitingPayment && canPay
+        ? [
+            { key: "save", label: "LƯU" },
+            { key: "pay", label: "THANH TOÁN", primary: true },
+          ]
+        : [{ key: "save", label: "CẬP NHẬT", primary: true }];
 
   return (
     <aside className="flex w-[clamp(420px,32vw,520px)] shrink-0 flex-col overflow-y-auto border-l border-gray-200 bg-white">
@@ -167,6 +208,18 @@ export const PosInvoiceInfo: React.FC<Props> = ({
             placeholder="Tìm khách hàng (F4) — bỏ trống là Khách lẻ"
           />
         </div>
+        <CustomerDebtInfo partnerId={activeOrder.partnerId} />
+        {isEditing && (
+          <div className="mt-2 flex items-center justify-between text-sm">
+            <SaleStatusTag value={activeOrder.status as OrderStatus} />
+            {packerName && (
+              <span className="text-gray-500">
+                {activeOrder.packedAt ? "Người soạn" : "Người được chọn soạn"}:{" "}
+                <b className="text-gray-700">{packerName}</b>
+              </span>
+            )}
+          </div>
+        )}
       </section>
 
       <section className="border-b border-gray-200 p-4">
@@ -304,9 +357,8 @@ export const PosInvoiceInfo: React.FC<Props> = ({
             <div className="w-56">
               <InputMoney
                 min={0}
-                max={paymentDue}
                 value={Number(bankPayment.amount || 0)}
-                onChange={(amount) => updatePayment({ amount: Number(amount || 0) }, 1)}
+                onChange={(amount) => updateBankAmount(Number(amount || 0))}
                 placeholder="Nhập số tiền chuyển khoản"
               />
             </div>
@@ -356,7 +408,12 @@ export const PosInvoiceInfo: React.FC<Props> = ({
                   className="w-fit font-semibold text-slate-500 transition-all ease-in-out hover:text-primary"
                   onClick={() =>
                     updatePayment(
-                      { amount: Math.max(0, paymentDue - Number(cashPayment.amount || 0)) },
+                      {
+                        amount:
+                          paymentMode === "combined"
+                            ? Math.max(0, paymentDue - Number(cashPayment.amount || 0))
+                            : paymentDue,
+                      },
                       1,
                     )
                   }
@@ -368,11 +425,15 @@ export const PosInvoiceInfo: React.FC<Props> = ({
           </div>
         )}
 
-        {type === OrderType.SALE && paymentDifference > 0 && (
-          <SummaryRow label="Tiền thừa trả khách" value={paymentDifference} />
-        )}
+        <PaymentSurplus
+          payments={getActivePayments(payments, paymentMode)}
+          paymentDue={paymentDue}
+          value={activeOrder.surplusMode}
+          hasPartner={Boolean(activeOrder.partnerId)}
+          onChange={(surplusMode) => updateActive({ surplusMode })}
+        />
         {type === OrderType.SALE && paymentDifference < 0 && (
-          <SummaryRow label="Khách còn nợ" value={Math.abs(paymentDifference)} />
+          <SummaryRow label="Khách còn nợ đơn này" value={Math.abs(paymentDifference)} />
         )}
 
         <Modal
@@ -396,26 +457,27 @@ export const PosInvoiceInfo: React.FC<Props> = ({
 
       <div className="sticky bottom-0 mt-auto flex gap-2 border-t border-gray-200 bg-white p-4 pt-1.5">
         <Button
-          className="flex h-12 w-14 items-center justify-center p-0 text-lg"
+          className="flex h-12 w-14 shrink-0 items-center justify-center p-0 text-lg"
           disabled={!activeOrder.lines?.length && !activeOrder.returnLines?.length}
           title="In hóa đơn"
           aria-label="In hóa đơn"
-          onClick={() => onSubmit(true)}
+          onClick={() => onAction("print")}
         >
           <PrinterOutlined />
         </Button>
-        <Button
-          type="primary"
-          block
-          className="h-12"
-          disabled={!activeOrder.lines?.length && !activeOrder.returnLines?.length}
-          loading={loading}
-          onClick={() => onSubmit(false)}
-        >
-          <span className="text-lg font-semibold">
-            {activeOrder.mode === "edit" ? "CẬP NHẬT" : "THANH TOÁN"}
-          </span>
-        </Button>
+        {actions.map((action) => (
+          <Button
+            key={action.key}
+            type={action.primary ? "primary" : "default"}
+            block
+            className="h-12"
+            disabled={!activeOrder.lines?.length && !activeOrder.returnLines?.length}
+            loading={loading}
+            onClick={() => onAction(action.key)}
+          >
+            <span className="text-lg font-semibold">{action.label}</span>
+          </Button>
+        ))}
       </div>
     </aside>
   );

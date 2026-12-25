@@ -50,6 +50,7 @@ export const formatPayload = (payload?: any) => {
     supplierGroupIds,
     shipperGroupIds,
     fundIds,
+    fundType,
     orderIds,
     storeIds,
     roleIds,
@@ -77,6 +78,8 @@ export const formatPayload = (payload?: any) => {
     supplierGroupIds: normalizeIdsField(supplierGroupIds),
     shipperGroupIds: normalizeIdsField(shipperGroupIds),
     fundIds: normalizeIdsField(fundIds),
+    // Bộ lọc chung lưu mọi khóa dạng mảng, riêng loại quỹ gửi một giá trị.
+    fundType: Array.isArray(fundType) ? fundType[0] : fundType,
     orderIds: normalizeIdsField(orderIds),
     storeIds: normalizeIdsField(storeIds),
     roleIds: normalizeIdsField(roleIds),

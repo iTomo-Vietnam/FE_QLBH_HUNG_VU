@@ -1,12 +1,11 @@
 import { MultipleSelectProps, SelectProps } from "@/shared/interfaces/common";
 import { Product, ProductQuery } from "../product.model";
 import { useProductStore, usePublicProductStore } from "../product.store";
-import { AddSelect, DropdownColumn, ProductImage } from "@/shared/components";
+import { DropdownColumn, ProductImage } from "@/shared/components";
 import { SmartSelect } from "@/shared/components";
 import { useRemoteSelect } from "@/shared/hooks/useRemoteSelect";
 import { SmartMultipleSelect } from "@/shared/components";
-import { useEffect, useMemo, useState } from "react";
-import { ProductAddUpdateModal } from "./ProductAddUpdateModal";
+import { useMemo } from "react";
 import { useGlobalData } from "@/shared/hooks";
 import { formatMoney, getMainFile } from "@/shared/utils";
 import { Store } from "@/modules/store";
@@ -186,83 +185,6 @@ export const ProductMultipleSelect: React.FC<ProductMultipleSelectProps> = ({
         unlock();
         onFocus?.(e);
       }}
-      {...rest}
-    />
-  );
-};
-
-export const ProductAddSelect: React.FC<ProductSelectProps> = ({
-  value,
-  defaultData,
-  query,
-  showCostPrice,
-  showSalePrice,
-  showStock,
-  onChange,
-  onChangeData,
-  onFocus,
-  ...rest
-}) => {
-  const [open, setOpen] = useState(false);
-  const { errors, creating, create, newItem } = useProductStore({ isLocked: true }, () =>
-    setOpen(false),
-  );
-  const { list, loading, setKeywordTemp, unlock, handlePopupScroll } = useRemoteSelect<
-    Product,
-    ProductQuery
-  >({
-    defaultData,
-    queryHook: useProductStore,
-    buildParams: ({ keyword, page, isLocked }) => ({
-      keyword,
-      page,
-      size: 10,
-      isLocked,
-      ...query,
-    }),
-    resetPageDeps: [query],
-  });
-
-  useEffect(() => {
-    if (!newItem) return;
-    onChange?.(newItem.id);
-    onChangeData?.(newItem);
-  }, [newItem, onChange, onChangeData]);
-
-  const finalColumns = useMemo(
-    () => getFinalColumns({ showCostPrice, showSalePrice, showStock }),
-    [showCostPrice, showSalePrice, showStock],
-  );
-
-  return (
-    <AddSelect<Product>
-      options={list}
-      columns={finalColumns}
-      value={value}
-      loading={loading}
-      onSearch={setKeywordTemp}
-      onPopupScroll={handlePopupScroll}
-      onChange={(id) => {
-        onChange?.(id);
-        onChangeData?.(list.find((item) => item.id === id));
-      }}
-      onFocus={(event) => {
-        unlock();
-        onFocus?.(event);
-      }}
-      placeholder="Chọn hàng hóa"
-      disabled={rest.disabled}
-      showAddButton={!!create}
-      modal={
-        <ProductAddUpdateModal
-          open={open}
-          errors={errors}
-          loading={creating}
-          onAdd={create}
-          onClose={() => setOpen(false)}
-        />
-      }
-      onOpen={() => setOpen(true)}
       {...rest}
     />
   );

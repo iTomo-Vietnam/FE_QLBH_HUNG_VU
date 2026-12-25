@@ -14,6 +14,7 @@ export const privateRoutes: { path: string; component: React.FC }[] = [
   { path: `${privateRoutesName.report.base}/:section`, component: ReportPage },
   { path: privateRoutesName.pos, component: desktopPage.PosPage },
   { path: privateRoutesName.sale, component: desktopPage.SalePage },
+  { path: privateRoutesName.salePacking, component: desktopPage.SalePackingPage },
   { path: privateRoutesName.saleReturn, component: desktopPage.SaleReturnPage },
   { path: privateRoutesName.product, component: desktopPage.ProductPage },
   { path: privateRoutesName.storeTransfer, component: desktopPage.StoreTransferPage },

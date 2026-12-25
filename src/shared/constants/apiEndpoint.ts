@@ -191,6 +191,8 @@ export const apiEndpoint = {
     history: "/order/history",
     cancel: "/sale/:id/cancel",
     complete: "/sale/:id/complete",
+    packers: "/sale/packers",
+    pack: "/sale/:id/pack",
   },
   purchase: {
     base: "/purchase",

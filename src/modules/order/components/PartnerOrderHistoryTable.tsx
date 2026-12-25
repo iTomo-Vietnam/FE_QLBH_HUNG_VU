@@ -4,6 +4,7 @@ import { CustomPagination } from "@/shared/components";
 import { formatDateTimeDDMMYYYY } from "@/shared/utils/date.util";
 import { formatMoney } from "@/shared/utils/number.util";
 import { Order, OrderStatus, OrderType } from "../order.model";
+import { useOrderDetailModal } from "../hooks/useOrderDetailModal";
 
 type HistoryMode = "customer" | "supplier" | "shipper";
 
@@ -24,12 +25,14 @@ const typeLabel: Record<OrderType, string> = {
 };
 
 const statusLabel: Record<OrderStatus, string> = {
+  [OrderStatus.PENDING_PACKING]: "Chờ soạn",
   [OrderStatus.DRAFT]: "Phiếu tạm",
   [OrderStatus.COMPLETED]: "Hoàn thành",
   [OrderStatus.CANCELED]: "Đã hủy",
 };
 
 const statusColor: Record<OrderStatus, string> = {
+  [OrderStatus.PENDING_PACKING]: "orange",
   [OrderStatus.DRAFT]: "gold",
   [OrderStatus.COMPLETED]: "green",
   [OrderStatus.CANCELED]: "red",
@@ -47,13 +50,26 @@ export const PartnerOrderHistoryTable: React.FC<PartnerOrderHistoryTableProps> =
   setSize,
 }) => {
   const isShipper = mode === "shipper";
+  const { canOpen, openDetail, detailModal } = useOrderDetailModal();
   const columns: any[] = [
     {
       title: "Mã hóa đơn",
       dataIndex: "code",
       key: "code",
       width: 150,
-      render: (value: string) => <span className="text-primary">{value || "—"}</span>,
+      render: (value: string, record: Order) =>
+        value && canOpen(record.type) ? (
+          <button
+            type="button"
+            className="text-primary hover:underline"
+            title="Xem chi tiết đơn"
+            onClick={() => openDetail(record)}
+          >
+            {value}
+          </button>
+        ) : (
+          <span>{value || "—"}</span>
+        ),
     },
     ...(isShipper
       ? [
@@ -78,8 +94,11 @@ export const PartnerOrderHistoryTable: React.FC<PartnerOrderHistoryTableProps> =
       title: mode === "supplier" ? "Người nhập" : "Người bán",
       key: "seller",
       width: 150,
+      // Đơn bán: người lên đơn mới là người bán, người hoàn thành là người thu tiền.
       render: (_value: unknown, record: Order) =>
-        (record as any).completerSnapshot?.name || record.creatorSnapshot?.name || "—",
+        (record.type !== OrderType.SALE && (record as any).completerSnapshot?.name) ||
+        record.creatorSnapshot?.name ||
+        "—",
     },
     {
       title: "Chi nhánh",
@@ -129,6 +148,7 @@ export const PartnerOrderHistoryTable: React.FC<PartnerOrderHistoryTableProps> =
           ) : null
         }
       />
+      {detailModal}
     </div>
   );
 };

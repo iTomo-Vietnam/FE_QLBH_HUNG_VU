@@ -1,5 +1,5 @@
 import { DashboardPage } from "@/modules/dashboard";
-import { SalePage } from "@/modules/sale";
+import { SalePage, SalePackingPage } from "@/modules/sale";
 import { SaleReturnPage } from "@/modules/saleReturn";
 import { FundAdjustmentPage } from "@/modules/fundAdjustment";
 import { FundPage } from "@/modules/fund";
@@ -29,6 +29,7 @@ export const desktopPage = {
   DashboardPage,
   PosPage,
   SalePage,
+  SalePackingPage,
   SaleReturnPage,
   ProductPage,
   InventoryPage,

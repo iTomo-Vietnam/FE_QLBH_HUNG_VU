@@ -236,6 +236,7 @@ export const allColumnsExportOption: Record<ExcelEntityType, ColumnOption[]> = {
     { field: "taxRate", header: "%VAT", width: 12, type: "number", numberFormat: "#,##0" },
     { field: "isPublic", header: "Công khai", width: 12 },
     { field: "note", header: "Ghi chú", width: 30 },
+    { field: "imageLinks", header: "Link ảnh", width: 60 },
     // Sheet phụ: Đơn vị tính phụ
     {
       field: "productCode",

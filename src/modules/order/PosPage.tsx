@@ -8,7 +8,7 @@ import { useSaleReturnStore } from "@/modules/saleReturn/store";
 import { Order, OrderType } from "./order.model";
 import { PosContent } from "./components/PosContent";
 import { PosLine } from "./components/OrderLineTable";
-import { PosPayment } from "./components/PosInvoiceInfo";
+import { PosAction, PosPayment } from "./components/PosInvoiceInfo";
 import { PosActionMenu } from "./components/PosActionMenu";
 import { PosHeader } from "./components/PosHeader";
 import { SaleReturnSourceModal } from "@/modules/saleReturn/components/SaleReturnSourceModal";
@@ -20,6 +20,7 @@ import {
   getLinesGrossAmount,
   hasCacheChanges,
   getPaymentIndex,
+  ORDER_STATE_FIELDS,
   getPaymentSlots,
 } from "./pos.utils";
 import { usePosLineActions } from "./hooks/usePosLineActions";
@@ -44,6 +45,7 @@ import { privateRoutesName } from "@/shared/constants/routerName";
 import { FundType } from "@/modules/fund/fund.model";
 import { Sale } from "../sale";
 import { SaleA4PrintDocument } from "../sale/components/SaleA4Print";
+import { PackerSelectModal } from "../sale/components/PackerSelectModal";
 import { usePrintHtml } from "@/shared/hooks/usePrintHtml";
 import { TransferNoteAddUpdateModal } from "@/modules/transferNote/components";
 import { useTransferNoteStore } from "@/modules/transferNote/transferNote.store";
@@ -66,6 +68,7 @@ export const PosPage: React.FC = () => {
   const previousReturnGrossAmount = useRef<{ syncKey: string; amount: number }>();
   const customerSelectRef = useRef<HTMLDivElement>(null);
   const [sourcePickerOpen, setSourcePickerOpen] = useState(false);
+  const [packerModalOpen, setPackerModalOpen] = useState(false);
   const [transferNoteOpen, setTransferNoteOpen] = useState(false);
   const [transferNoteReferenceCode, setTransferNoteReferenceCode] = useState("");
   const {
@@ -135,6 +138,16 @@ export const PosPage: React.FC = () => {
       initializedEdit.current = editId;
       if (!currentStore && existing.store) {
         handleSetCurrentStore(existing.store as Order["store"], false);
+      }
+      // Đơn có thể đã được soạn từ lúc mở trước đó.
+      if (locationState?.order) {
+        const latest = locationState.order as unknown as Record<string, unknown>;
+        dispatch(
+          updateOrderCache({
+            id: existing.id,
+            order: Object.fromEntries(ORDER_STATE_FIELDS.map((key) => [key, latest[key]])),
+          }),
+        );
       }
       dispatch(setCurrentOrderCache(existing.id));
       return;
@@ -458,6 +471,16 @@ export const PosPage: React.FC = () => {
     onTransferPaymentCreated: handleTransferPaymentCreated,
   });
 
+  const canPack = Boolean(saleStore.pack);
+  const handleAction = (action: PosAction) => {
+    if (action === "print") submit({ print: true });
+    else if (action === "pay") submit({ completeImmediately: true });
+    else if (action === "savePack") submit({ packerId: info?.id, openPacking: true });
+    else if (action === "send") {
+      if (submit({ validateOnly: true })) setPackerModalOpen(true);
+    } else submit();
+  };
+
   const { openReturnFromSale } = usePosReturnSource({
     saleStore,
     saleReturnStore,
@@ -599,7 +622,9 @@ export const PosPage: React.FC = () => {
             updateExchangeLines={updateExchangeLines}
             updatePayment={updatePayment}
             changePaymentMode={changePaymentMode}
-            onSubmit={submit}
+            onAction={handleAction}
+            canPack={canPack}
+            canPay={Boolean(saleStore.complete)}
             loading={orderStore.creating || orderStore.updating}
           />
         )}
@@ -615,6 +640,13 @@ export const PosPage: React.FC = () => {
           setSourcePickerOpen(false);
           navigate(`${privateRoutesName.pos}?type=${OrderType.SALE_RETURN}`);
         }}
+      />
+      <PackerSelectModal
+        open={packerModalOpen}
+        loading={orderStore.creating}
+        defaultPackerId={canPack ? info?.id : undefined}
+        onClose={() => setPackerModalOpen(false)}
+        onSubmit={(selection) => submit({ ...selection, onSaved: () => setPackerModalOpen(false) })}
       />
       <TransferNoteAddUpdateModal
         open={transferNoteOpen}

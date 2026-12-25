@@ -4,23 +4,28 @@ import { App, Button, Form, Input, Modal, Upload, UploadProps } from "antd";
 import { InboxOutlined } from "@ant-design/icons";
 import { Icon } from "@iconify/react";
 import { AddUpdateModalProps } from "@/shared/interfaces/common";
-import { AppDatePicker, AppSelect, InputQuantity, Label } from "@/shared/components";
+import {
+  AppDatePicker,
+  AppSelect,
+  InputQuantity,
+  Label,
+  StickyTableEmpty,
+} from "@/shared/components";
 import {
   Product,
   ProductFile,
-  ProductAddSelect,
   buildProductSnapshot,
   collectUnits,
   getProductsByCodes,
   readProductExcel,
 } from "@/modules/product";
 import { StoreSelect } from "@/modules/store/components/Select";
-import { useAutoResetItem } from "@/shared/hooks/useAutoResetItem";
 import { useGlobalData } from "@/shared/hooks/useGlobalData";
 import { randomId } from "@/shared/utils/common.util";
 import { formatFormData, parseFormDataDates } from "@/shared/utils/date.util";
 import { setFormErrors } from "@/shared/utils/form.util";
 import { StoreTransfer } from "../storeTransfer.model";
+import { ProductPickerSelect } from "@/modules/product/components/ProductPickerSelect";
 import { TrashIcon } from "@heroicons/react/24/outline";
 
 interface StoreTransferModalProps extends AddUpdateModalProps<StoreTransfer> {
@@ -56,7 +61,6 @@ export const StoreTransferModal: React.FC<StoreTransferModalProps> = ({
   const { currentStore } = useGlobalData();
   const [actionLoading, setActionLoading] = useState(false);
   const submitAction = useRef<"save" | "export">("save");
-  const [selectedProduct, setSelectedProduct] = useAutoResetItem<Product>();
   const id = editData?.id || randomId();
   const lines = Form.useWatch("lines", form) || [];
   const fromStoreId = Form.useWatch("fromStoreId", form);
@@ -70,7 +74,6 @@ export const StoreTransferModal: React.FC<StoreTransferModalProps> = ({
 
   const addProduct = (product?: Product | null) => {
     if (!product) return;
-    setSelectedProduct(product);
     const existingLineIndex = lines.findIndex((line: any) => line.productId === product.id);
     if (existingLineIndex >= 0) {
       const existingQuantity = Number(lines[existingLineIndex]?.quantity || 0);
@@ -277,22 +280,19 @@ export const StoreTransferModal: React.FC<StoreTransferModalProps> = ({
               {(fields, { remove }) => (
                 <div className="flex h-full flex-col">
                   <div className="mb-2 flex items-center justify-between gap-3">
-                    <div className="w-[650px]">
-                      <ProductAddSelect
-                        value={selectedProduct?.id}
-                        className="w-[650px]"
-                        query={{ storeId: fromStoreId }}
-                        placeholder={
-                          fromStoreId
-                            ? "Tìm mã hoặc tên hàng để thêm"
-                            : "Vui lòng chọn kho chuyển đi trước"
-                        }
-                        onChangeData={addProduct}
-                        showCostPrice
-                        showStock
-                        disabled={!fromStoreId}
-                      />
-                    </div>
+                    <ProductPickerSelect
+                      priceKind="cost"
+                      storeId={fromStoreId}
+                      query={{ storeId: fromStoreId }}
+                      className="max-w-[650px] flex-1"
+                      placeholder={
+                        fromStoreId
+                          ? "Tìm mã hoặc tên hàng để thêm (F3)"
+                          : "Vui lòng chọn kho chuyển đi trước"
+                      }
+                      disabled={!fromStoreId}
+                      onSelect={addProduct}
+                    />
                     <Upload {...uploadProps} disabled={!fromStoreId}>
                       <Button icon={<Icon icon="bytesize:import" />}>Thêm từ Excel</Button>
                     </Upload>
@@ -330,37 +330,39 @@ export const StoreTransferModal: React.FC<StoreTransferModalProps> = ({
                       <tbody>
                         {!fields.length ? (
                           <tr>
-                            <td colSpan={6} className="h-[280px] p-6">
-                              <Upload.Dragger
-                                {...uploadProps}
-                                disabled={!fromStoreId}
-                                className="!border-0 !bg-transparent"
-                              >
-                                <p className="ant-upload-drag-icon">
-                                  <InboxOutlined className="text-4xl text-primary" />
-                                </p>
-                                <p className="font-semibold text-gray-800">
-                                  Thêm sản phẩm từ file Excel
-                                </p>
-                                <p className="text-sm text-slate-500">
-                                  Kéo thả file Excel vào đây hoặc chọn file dữ liệu
-                                </p>
-                                <button
-                                  type="button"
-                                  className="text-blue-500 hover:text-blue-700"
-                                  onClick={(event) => {
-                                    event.stopPropagation();
-                                    void ProductFile.downloadTemplate();
-                                  }}
+                            <td colSpan={6} className="p-0">
+                              <StickyTableEmpty className="h-[280px] p-6">
+                                <Upload.Dragger
+                                  {...uploadProps}
+                                  disabled={!fromStoreId}
+                                  className="!border-0 !bg-transparent"
                                 >
-                                  Tải biểu mẫu
-                                </button>
-                                <p className="mt-3 text-primary">
-                                  {fromStoreId
-                                    ? "Chọn file dữ liệu"
-                                    : "Vui lòng chọn kho chuyển đi trước"}
-                                </p>
-                              </Upload.Dragger>
+                                  <p className="ant-upload-drag-icon">
+                                    <InboxOutlined className="text-4xl text-primary" />
+                                  </p>
+                                  <p className="font-semibold text-gray-800">
+                                    Thêm sản phẩm từ file Excel
+                                  </p>
+                                  <p className="text-sm text-slate-500">
+                                    Kéo thả file Excel vào đây hoặc chọn file dữ liệu
+                                  </p>
+                                  <button
+                                    type="button"
+                                    className="text-blue-500 hover:text-blue-700"
+                                    onClick={(event) => {
+                                      event.stopPropagation();
+                                      void ProductFile.downloadTemplate();
+                                    }}
+                                  >
+                                    Tải biểu mẫu
+                                  </button>
+                                  <p className="mt-3 text-primary">
+                                    {fromStoreId
+                                      ? "Chọn file dữ liệu"
+                                      : "Vui lòng chọn kho chuyển đi trước"}
+                                  </p>
+                                </Upload.Dragger>
+                              </StickyTableEmpty>
                             </td>
                           </tr>
                         ) : (
