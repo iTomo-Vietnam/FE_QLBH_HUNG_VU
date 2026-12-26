@@ -5,7 +5,6 @@ import { Product } from "../../product.model";
 import { DetailModalProps } from "@/shared/interfaces/common";
 import { InfoTab } from "./InfoTab";
 import { DescriptionTab } from "./DescriptionTab";
-import { StoreBranchesTab } from "./StoreBranchesTab";
 import { InventoryTransactionTab } from "./InventoryTransactionTab";
 import { checkModule } from "@/shared/utils";
 import { useGlobalData } from "@/shared/hooks";
@@ -27,8 +26,7 @@ export const ProductDetailModal: React.FC<DetailModalProps<Product>> = ({
 
   const tabItems = [
     { key: "info", label: "Thông tin" },
-    { key: "description", label: "Mô tả & ghi chú" },
-    { key: "stores", label: "Chi nhánh kinh doanh" },
+    // { key: "description", label: "Mô tả & ghi chú" },
   ];
 
   if (checkModule(permissions, "inventoryReport")) {
@@ -40,8 +38,7 @@ export const ProductDetailModal: React.FC<DetailModalProps<Product>> = ({
   }
   const contentMap: Record<string, React.ReactNode> = {
     info: <InfoTab data={data} />,
-    description: <DescriptionTab data={data} />,
-    stores: <StoreBranchesTab data={data} />,
+    // description: <DescriptionTab data={data} />,
     inventory: <InventoryTransactionTab data={data} />,
     report: <div className="py-10 text-center text-gray-500">Sẽ hoàn thiện sau</div>,
   };
@@ -60,14 +57,20 @@ export const ProductDetailModal: React.FC<DetailModalProps<Product>> = ({
       }
       open={open}
       onCancel={onClose}
-      footer={<>
+      footer={
+        <>
           {onDelete && checkCanPermission(data, "delete") && (
-          <Button danger onClick={() => onDelete(data)}>Xóa</Button>
-        )}
-          {onOpenUpdate && checkCanPermission(data, "update") && (
-            <Button type="primary" onClick={() => onOpenUpdate(data)}>Chỉnh sửa</Button>
+            <Button danger onClick={() => onDelete(data)}>
+              Xóa
+            </Button>
           )}
-        </>}
+          {onOpenUpdate && checkCanPermission(data, "update") && (
+            <Button type="primary" onClick={() => onOpenUpdate(data)}>
+              Chỉnh sửa
+            </Button>
+          )}
+        </>
+      }
       centered
       destroyOnClose
       width={1280}

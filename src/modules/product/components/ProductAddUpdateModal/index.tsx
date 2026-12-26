@@ -2,15 +2,7 @@ import React, { useEffect, useRef } from "react";
 import { Form, Input, Modal, Row, Col, Tabs } from "antd";
 import type { FormInstance, FormProps } from "antd";
 
-import {
-  AppSelect,
-  InputQuantity,
-  InputMoney,
-  Label,
-  SubmitButton,
-  TextEditor,
-  FormSection,
-} from "@/shared/components";
+import { Label, SubmitButton, TextEditor, FormSection } from "@/shared/components";
 import { AddUpdateModalProps } from "@/shared/interfaces/common";
 import { Product } from "../../product.model";
 import { handleCloseWithPendingFiles, randomId } from "@/shared/utils/common.util";
@@ -19,13 +11,12 @@ import { parseFormDataDates } from "@/shared/utils/date.util";
 import { useAppMessage } from "@/shared/hooks/useAppMessage";
 import { AttributeManagerSelect, ProductGroupSelect } from "@/modules/attribute/components/Select";
 import { AttributeType } from "@/modules/attribute/attribute.enum";
-import { WeightUnit, weightUnitOptions } from "@/shared/constants";
 import { File as StoredFile } from "@/shared/interfaces/file";
 
 import { ExtraUnitList } from "./ExtraUnitList";
+import { PriceLocationFields } from "./PriceLocationFields";
 import { StoreProductList } from "./StoreProductList";
 import { ProductImageUploadBox } from "../ProductImageUploadBox";
-import { usePricePermission } from "../../usePricePermission";
 
 export interface PartialProps {
   form: FormInstance<Product>;
@@ -48,7 +39,6 @@ export const ProductAddUpdateModal: React.FC<AddUpdateModalProps<Product>> = ({
   onClose,
 }) => {
   const { showFormErrorMessages } = useAppMessage();
-  const { canSalePrice } = usePricePermission();
   const [form] = Form.useForm<Product>();
   const createIdRef = useRef(randomId());
   const id = editData?.id || createIdRef.current;
@@ -145,7 +135,7 @@ export const ProductAddUpdateModal: React.FC<AddUpdateModalProps<Product>> = ({
                           <Input placeholder="Nhập tên hàng hóa" />
                         </Form.Item>
                       </Col>
-                      <Col xs={12}>
+                      <Col xs={8}>
                         <Form.Item name="groupId" label={<Label title="Nhóm" />}>
                           <ProductGroupSelect
                             defaultData={group}
@@ -154,7 +144,7 @@ export const ProductAddUpdateModal: React.FC<AddUpdateModalProps<Product>> = ({
                         </Form.Item>
                         <Form.Item name="group" hidden />
                       </Col>
-                      <Col xs={12}>
+                      <Col xs={8}>
                         <Form.Item name="brandId" label={<Label title="Thương hiệu" />}>
                           <AttributeManagerSelect
                             type={AttributeType.BRAND}
@@ -163,6 +153,22 @@ export const ProductAddUpdateModal: React.FC<AddUpdateModalProps<Product>> = ({
                           />
                         </Form.Item>
                         <Form.Item name="brand" hidden />
+                      </Col>
+                      <Col xs={8}>
+                        <Form.Item name="baseUnitId" label={<Label title="ĐVT cơ bản" />}>
+                          <AttributeManagerSelect
+                            type={AttributeType.UNIT}
+                            defaultData={baseUnit}
+                            onChangeData={(v) => {
+                              form.setFieldValue("baseUnit", v);
+                              const filteredExtraUnits = extraUnits.filter(
+                                (unit) => unit.unitId !== v?.id,
+                              );
+                              form.setFieldValue("extraUnits", filteredExtraUnits);
+                            }}
+                          />
+                        </Form.Item>
+                        <Form.Item name="baseUnit" hidden />
                       </Col>
                     </Row>
                   </div>
@@ -175,67 +181,9 @@ export const ProductAddUpdateModal: React.FC<AddUpdateModalProps<Product>> = ({
                     onMoveToTrash={moveImageToTrash}
                   />
                 </div>
-
-                <Row gutter={[32, 0]}>
-                  <Col xs={8}>
-                    <Form.Item name="baseUnitId" label={<Label title="ĐVT cơ bản" />}>
-                      <AttributeManagerSelect
-                        type={AttributeType.UNIT}
-                        defaultData={baseUnit}
-                        onChangeData={(v) => {
-                          form.setFieldValue("baseUnit", v);
-                          const filteredExtraUnits = extraUnits.filter(
-                            (unit) => unit.unitId !== v?.id,
-                          );
-                          form.setFieldValue("extraUnits", filteredExtraUnits);
-                        }}
-                      />
-                    </Form.Item>
-                    <Form.Item name="baseUnit" hidden />
-                  </Col>
-                  {/* Không có quyền bán/hoàn hàng: ẩn giá bán nhưng giữ giá trị cũ khi lưu */}
-                  {canSalePrice ? (
-                    <Col xs={8}>
-                      <Form.Item name="salePrice" label={<Label title="Giá bán" required />}>
-                        <InputMoney
-                          notRightAlign
-                          placeholder="Đơn giá theo ĐVT cơ bản"
-                          suffix={
-                            <span className="text-xs italic text-gray-400">
-                              VNĐ/{baseUnit?.name || "ĐVT"}
-                            </span>
-                          }
-                        />
-                      </Form.Item>
-                    </Col>
-                  ) : (
-                    <Form.Item name="salePrice" hidden />
-                  )}
-                  <Col xs={8}>
-                    <div className="flex w-full items-end">
-                      <Form.Item
-                        name="weight"
-                        className="w-[calc(100%-64px)]"
-                        label={<Label title="Trọng lượng" />}
-                      >
-                        <InputQuantity
-                          notRightAlign
-                          className="rounded-e-none"
-                          placeholder="Trọng lượng theo ĐVT"
-                        />
-                      </Form.Item>
-                      <Form.Item name="weightUnit" className="w-16">
-                        <AppSelect
-                          options={weightUnitOptions}
-                          className="!w-full [&_.ant-select-selector]:rounded-s-none"
-                          suffixIcon={null}
-                          allowClear={false}
-                        />
-                      </Form.Item>
-                    </div>
-                  </Col>
-                </Row>
               </FormSection>
+
+              <PriceLocationFields form={form} />
 
               <ExtraUnitList form={form} />
             </div>

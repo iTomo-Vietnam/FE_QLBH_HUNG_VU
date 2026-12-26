@@ -6,8 +6,9 @@ import { formatMoney, formatQuantity } from "@/shared/utils/number.util";
 import { getMainFile } from "@/shared/utils/file.util";
 import { Product } from "../../product.model";
 import { useGlobalData } from "@/shared/hooks";
-import { collectLocations } from "../../product.util";
+import { collectLocations, getProductGroupContent } from "../../product.util";
 import { usePricePermission } from "../../usePricePermission";
+import { StoreStockSection } from "./StoreStockSection";
 
 const ProductPriceHistoryList: React.FC<{ data: Product }> = ({ data }) => {
   const histories = data.priceHistories || [];
@@ -59,11 +60,6 @@ const ProductPriceHistoryList: React.FC<{ data: Product }> = ({ data }) => {
 export const InfoTab: React.FC<{ data: Product }> = ({ data }) => {
   const { currentStore } = useGlobalData();
   const { canSalePrice, canCostPrice } = usePricePermission();
-  const stockMetadata = data.stockMetadata;
-  const stocksByStore = Object.entries(stockMetadata?.byStore || {});
-  const storeNameById = new Map(
-    (data.storeProducts || []).map((item) => [item.storeId, item.store?.name || item.storeId]),
-  );
   const locations = collectLocations(data, currentStore?.id);
 
   return (
@@ -87,7 +83,7 @@ export const InfoTab: React.FC<{ data: Product }> = ({ data }) => {
 
           <div className="min-w-0 flex-1">
             <div className="grid grid-cols-1 md:grid-cols-2">
-              <InfoField label="Nhóm">{data.group?.name || data.groupId}</InfoField>
+              <InfoField label="Nhóm">{getProductGroupContent(data.group)}</InfoField>
               <InfoField label="Thương hiệu">{data.brand?.name || data.brandId}</InfoField>
               <InfoField label="Đơn vị cơ bản">{data.baseUnit?.name || data.baseUnitId}</InfoField>
               {canSalePrice && (
@@ -114,44 +110,7 @@ export const InfoTab: React.FC<{ data: Product }> = ({ data }) => {
         <span>{data.note || <span className="text-secondary italic">Không có ghi chú</span>}</span>
       </section>
 
-      <section className="rounded-xl border border-gray-100 bg-white px-5 py-4">
-        <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
-          <h3 className="text-sm font-semibold text-gray-700">Tồn kho hiện tại</h3>
-          <div className="flex flex-wrap items-baseline gap-x-6 gap-y-1 text-sm text-gray-500">
-            <span>
-              Số lượng:{" "}
-              <b className="text-base text-blue-600">
-                {formatQuantity(stockMetadata?.total?.quantity) || "0"}
-              </b>{" "}
-              {data.baseUnit?.name}
-            </span>
-            <span>
-              Giá trị:{" "}
-              <b className="text-base text-emerald-600">
-                {formatMoney(stockMetadata?.total?.value) || "0"}
-              </b>
-            </span>
-          </div>
-        </div>
-
-        {stocksByStore.length > 1 && (
-          <div className="mt-2 divide-y divide-gray-100 text-sm">
-            {stocksByStore.map(([storeId, stock]) => (
-              <div key={storeId} className="flex items-center gap-3 py-1.5">
-                <span className="min-w-0 flex-1 truncate text-gray-700">
-                  {storeNameById.get(storeId) || storeId}
-                </span>
-                <span className="w-24 text-right font-medium text-gray-700">
-                  {formatQuantity(stock.quantity) || "0"}
-                </span>
-                <span className="w-32 text-right text-gray-500">
-                  {formatMoney(stock.value) || "0"}
-                </span>
-              </div>
-            ))}
-          </div>
-        )}
-      </section>
+      <StoreStockSection data={data} />
 
       {!!data.extraUnits?.length && (
         <section className="rounded-xl border border-gray-100 bg-white p-5">
