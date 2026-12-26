@@ -271,7 +271,7 @@ export const PosInvoiceInfo: React.FC<Props> = ({
           {activeOrder.vatMode === "line" ? (
             <>
               <b
-                className="cursor-pointer hover:text-primary hover:underline"
+                className="w-56 h-8 border-b flex items-center justify-end cursor-pointer hover:text-primary hover:border-primary"
                 onClick={() => setBalanceOpen(true)}
               >
                 {formatMoney(totals.taxAmount) || "0"}
