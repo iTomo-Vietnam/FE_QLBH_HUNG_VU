@@ -2,34 +2,50 @@ import type { PosLine } from "./components/OrderLineTable";
 import type { CachedOrder } from "@/shared/stores/orderCache.slice";
 import { calculateLineVat } from "./lineVat";
 
+/**
+ * Tính lại các dòng trong modal cân đối giá.
+ * - Dòng không có `targets[i]`: giữ đơn giá, thành tiền tính theo VAT mới.
+ * - Dòng có `targets[i]` (thành tiền đã sửa): quy ngược ra đơn giá.
+ * Trả về null khi không thể đạt thành tiền mong muốn (giảm giá 100%).
+ */
 export const balanceSalePrices = (
   lines: PosLine[],
-  targets: number[],
-  order: CachedOrder,
-  taxRates: number[] = lines.map(line => Number(line.taxRate || 0)),
+  targets: (number | undefined)[],
+  order: Pick<CachedOrder, "discountType" | "discountValue">,
+  taxRates: number[],
 ) => {
-  const linesWithRates = lines.map((line, index) => ({ ...line, taxRate: taxRates[index] }));
-  const calculate = (items: PosLine[]) => calculateLineVat(items, order.discountType, order.discountValue);
-  const initial = calculate(linesWithRates);
-  if (targets.every((amount, i) => amount === initial.amounts[i].totalAmount)) {
-    return { lines: linesWithRates, amounts: initial.amounts };
-  }
-  const net = targets.map((target, i) => target / (1 + Number(taxRates[i] || 0) / 100));
+  const calculate = (items: PosLine[]) =>
+    calculateLineVat(items, order.discountType, order.discountValue).amounts;
+  const base = lines.map((line, i) => ({ ...line, taxRate: taxRates[i] }));
+  const initial = calculate(base);
+  const isEdited = (i: number) =>
+    targets[i] !== undefined && targets[i] !== initial[i].totalAmount;
+  if (!targets.some((_, i) => isEdited(i))) return { lines: base, amounts: initial };
+
+  const net = initial.map(
+    (amount, i) => (targets[i] ?? amount.totalAmount) / (1 + Number(taxRates[i] || 0) / 100),
+  );
   const totalNet = net.reduce((sum, value) => sum + value, 0);
   const discount = Math.max(0, Number(order.discountValue || 0));
-  if (order.discountType === "percent" && discount >= 100 && totalNet > 0) return null;
+  const isPercent = order.discountType === "percent";
+  if (isPercent && discount >= 100 && totalNet > 0) return null;
 
-  // Với giảm tiền cố định, tổng trước giảm bằng tổng sau giảm cộng chiết khấu.
-  // Vì chiết khấu chia theo tỷ trọng, mọi dòng đều có cùng hệ số quy ngược.
-  const factor = order.discountType === "percent"
-    ? (discount < 100 ? 1 / (1 - discount / 100) : 1)
-    : (totalNet > 0 ? 1 + discount / totalNet : 0);
-  const adjusted = linesWithRates.map((line, i) => {
-    const unitPrice = line.quantity > 0
-      ? Math.round(net[i] * factor / line.quantity * 100) / 100
+  // Giảm theo % (hoặc không giảm) thì các dòng độc lập, chỉ dòng được sửa đổi giá.
+  // Giảm tiền cố định chia theo tỷ trọng: sửa một dòng làm đổi phần giảm của dòng khác,
+  // nên quy ngược mọi dòng theo cùng hệ số để thành tiền các dòng còn lại giữ nguyên.
+  const isIndependent = isPercent || discount === 0;
+  const factor = isPercent
+    ? discount < 100
+      ? 1 / (1 - discount / 100)
+      : 1
+    : totalNet > 0
+      ? 1 + discount / totalNet
       : 0;
+
+  const adjusted = base.map((line, i) => {
+    if (!(line.quantity > 0) || (isIndependent && !isEdited(i))) return line;
+    const unitPrice = Math.round(((net[i] * factor) / line.quantity) * 100) / 100;
     return { ...line, unitPrice, subTotal: line.quantity * unitPrice };
   });
-  const totals = calculate(adjusted);
-  return { lines: adjusted, amounts: totals.amounts };
+  return { lines: adjusted, amounts: calculate(adjusted) };
 };

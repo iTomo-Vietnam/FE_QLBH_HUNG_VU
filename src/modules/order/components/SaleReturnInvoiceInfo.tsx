@@ -14,7 +14,10 @@ import { bank_bin_map } from "@/shared/constants/option/bank";
 import { formatMoney, getCashSuggestions, getCombinedCashSuggestions } from "@/shared/utils/number.util";
 import { QrPay } from "@/shared/utils/qrcode";
 import QRCode from "qrcode";
-import { PosPayment, PosTotals } from "./PosInvoiceInfo";
+import { PosAction, PosPayment, PosTotals } from "./PosInvoiceInfo";
+import { CustomerDebtInfo } from "./CustomerDebtInfo";
+import { PaymentSurplus } from "./PaymentSurplus";
+import { autoFillPayments } from "../pos.utils";
 
 interface Props {
   activeOrder: CachedOrder;
@@ -26,7 +29,7 @@ interface Props {
   updatePayment: (values: Record<string, unknown>, index?: number) => void;
   payments: PosPayment[];
   changePaymentMode: (mode: PaymentMode) => void;
-  onSubmit: (print?: boolean) => void;
+  onAction: (action: PosAction) => void;
   loading?: boolean;
   readOnly?: boolean;
 }
@@ -61,7 +64,7 @@ export const SaleReturnInvoiceInfo: React.FC<Props> = ({
   updateActive,
   updatePayment,
   changePaymentMode,
-  onSubmit,
+  onAction,
   loading,
   readOnly = false,
 }) => {
@@ -108,8 +111,19 @@ export const SaleReturnInvoiceInfo: React.FC<Props> = ({
       return;
     }
     if (!previous && activeOrder.mode !== "create" && payment) return;
-    if (Number(payment?.amount || 0) !== paymentDue) updatePayment({ amount: paymentDue });
-  }, [activeOrder.id, activeOrder.mode, payment, paymentDue, readOnly, updatePayment]);
+    if (paidAmount !== paymentDue)
+      updateActive({ incomeExpenses: autoFillPayments(payments, paymentMode, paymentDue) });
+  }, [
+    activeOrder.id,
+    activeOrder.mode,
+    paidAmount,
+    payment,
+    paymentDue,
+    paymentMode,
+    payments,
+    readOnly,
+    updateActive,
+  ]);
 
   const cashAmountOptions = useMemo(
     () => paymentMode === "combined"
@@ -182,6 +196,7 @@ export const SaleReturnInvoiceInfo: React.FC<Props> = ({
             />
           )}
         </div>
+        <CustomerDebtInfo partnerId={activeOrder.partnerId} />
       </section>
 
       <section className="border-b border-gray-200 px-4 py-3">
@@ -396,7 +411,17 @@ export const SaleReturnInvoiceInfo: React.FC<Props> = ({
                         <button
                           type="button"
                           className="w-fit font-semibold text-slate-500 transition-all ease-in-out hover:text-primary"
-                          onClick={() => updatePayment({ amount: Math.max(0, paymentDue - Number(cashPayment.amount || 0)) }, 1)}
+                          onClick={() =>
+                            updatePayment(
+                              {
+                                amount:
+                                  paymentMode === "combined"
+                                    ? Math.max(0, paymentDue - Number(cashPayment.amount || 0))
+                                    : paymentDue,
+                              },
+                              1,
+                            )
+                          }
                         >
                           {isCustomerPaying ? "Thanh toán toàn bộ" : "Hoàn tiền toàn bộ"}
                         </button>
@@ -405,6 +430,16 @@ export const SaleReturnInvoiceInfo: React.FC<Props> = ({
                   </div>
                 )}
               </>
+            )}
+            {isCustomerPaying && !readOnly && (
+              <PaymentSurplus
+                payments={payments}
+                paymentMode={paymentMode}
+                paymentDue={paymentDue}
+                value={activeOrder.surplusMode}
+                hasPartner={Boolean(activeOrder.partnerId)}
+                updateActive={updateActive}
+              />
             )}
           </>
         )}
@@ -432,7 +467,7 @@ export const SaleReturnInvoiceInfo: React.FC<Props> = ({
         <div className="sticky bottom-0 mt-auto flex gap-2 border-t border-gray-200 bg-white p-4 pt-1.5">
           <Button
             className="flex h-12 w-14 items-center justify-center p-0 text-lg"
-            onClick={() => onSubmit(true)}
+            onClick={() => onAction("print")}
           >
             <PrinterOutlined />
           </Button>
@@ -441,7 +476,7 @@ export const SaleReturnInvoiceInfo: React.FC<Props> = ({
             block
             className="h-12"
             loading={loading}
-            onClick={() => onSubmit(false)}
+            onClick={() => onAction("save")}
           >
             <span className="text-lg font-semibold">
               {activeOrder.mode === "edit" ? "CẬP NHẬT" : "TRẢ HÀNG"}

@@ -125,6 +125,7 @@ export const apiEndpoint = {
     resendOtp: "/auth/resend-otp",
     resetPassword: "/auth/reset-password",
     notification: { base: "/auth/notifications", all: "/auth/notifications/all" },
+    deviceToken: "/auth/device-token",
     setting: "/auth/settings",
   },
   role: { base: "/role" },
@@ -191,6 +192,8 @@ export const apiEndpoint = {
     history: "/order/history",
     cancel: "/sale/:id/cancel",
     complete: "/sale/:id/complete",
+    packers: "/sale/packers",
+    pack: "/sale/:id/pack",
   },
   purchase: {
     base: "/purchase",

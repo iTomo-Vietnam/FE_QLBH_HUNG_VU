@@ -45,7 +45,15 @@ export const MODULES = [
 ] as const;
 export type Module = (typeof MODULES)[number];
 
-export const PERMISSIONS = ["create", "read", "update", "delete", "approve", "complete"] as const;
+export const PERMISSIONS = [
+  "create",
+  "read",
+  "update",
+  "delete",
+  "approve",
+  "pack",
+  "complete",
+] as const;
 export type Permission = (typeof PERMISSIONS)[number];
 export type PermissionStructure = { [key in Module]?: Permission[] };
 
@@ -60,6 +68,8 @@ export const ReadOnlyModules: Module[] = [
   "log",
 ];
 export const ApprovalModules: Module[] = [];
+/** Module có bước soạn hàng trước khi thanh toán. */
+export const PackModules: Module[] = ["sale"];
 export const CompleteModules: Module[] = [
   "sale",
   "saleReturn",
@@ -122,6 +132,7 @@ export const permissionMap: Record<Permission, string> = {
   update: "Sửa",
   delete: "Xóa",
   approve: "Duyệt",
+  pack: "Soạn hàng",
   complete: "Hoàn tất",
 };
 
@@ -165,6 +176,11 @@ export function getPermissionOptions(module: Module): { value: Permission; label
     ? ["read"]
     : ["read", "create", "update", "delete"];
   if (ApprovalModules.includes(module)) permissions.push("approve");
+  if (PackModules.includes(module)) permissions.push("pack");
   if (CompleteModules.includes(module)) permissions.push("complete");
-  return permissions.map((value) => ({ value, label: permissionMap[value] }));
+  return permissions.map((value) => ({
+    value,
+    label:
+      module === "sale" && value === "complete" ? "Thanh toán (hoàn tất)" : permissionMap[value],
+  }));
 }

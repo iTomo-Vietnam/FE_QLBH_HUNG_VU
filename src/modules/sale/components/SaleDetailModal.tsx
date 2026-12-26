@@ -6,13 +6,16 @@ import {
   CopyOutlined,
   DeleteOutlined,
   EditOutlined,
+  InboxOutlined,
   PrinterOutlined,
 } from "@ant-design/icons";
+import { StickyTableEmpty } from "@/shared/components/display/StickyTableEmpty";
 import { formatDateTimeDDMMYYYY } from "@/shared/utils/date.util";
 import { formatMoney, formatQuantity } from "@/shared/utils/number.util";
 import { getLineProduct } from "@/modules/purchase/purchase.util";
 import { SaleStatusTag } from "./Tag";
 import { Sale, OrderStatus } from "../model";
+import { isPendingOrder } from "@/modules/order/order.model";
 
 interface Props {
   open: boolean;
@@ -22,6 +25,7 @@ interface Props {
   onOpenUpdate?: (record: Sale) => void;
   onCopy?: (record: Sale) => void;
   onDelete?: (record: Sale) => void;
+  onPack?: (record: Sale) => void;
   onComplete?: (record: Sale) => void;
   onCancel?: (record: Sale) => void;
   onCreateReturn?: (record: Sale) => void;
@@ -52,6 +56,7 @@ export const SaleDetailModal: React.FC<Props> = ({
   onOpenUpdate,
   onCopy,
   onDelete,
+  onPack,
   onComplete,
   onCancel,
   onCreateReturn,
@@ -74,8 +79,11 @@ export const SaleDetailModal: React.FC<Props> = ({
   const isCanceled = data.status === OrderStatus.CANCELED;
   const isDraft = data.status === OrderStatus.DRAFT;
   const canEdit = !isCanceled && !!onOpenUpdate && !(isReturn && !!(data as any).refOrderId);
-  const canDelete = isDraft && !!onDelete;
+  const canDelete = isPendingOrder(data.status) && !!onDelete;
+  const canPack = !isReturn && !!onPack && !!data._actions?.pack?.can;
   const canComplete = isDraft && !!onComplete;
+  // Đơn bán: thanh toán trên màn bán hàng để nhập số tiền khách trả.
+  const canPay = !isReturn && canComplete && canEdit;
   const canCancel = !isCanceled && !!onCancel;
 
   const amount = Number(isReturn ? data.returnTotalAmount : data.totalAmount) || 0;
@@ -112,6 +120,17 @@ export const SaleDetailModal: React.FC<Props> = ({
               <span className="text-slate-500">Người tạo: </span>
               {valueOrDash(data.creatorSnapshot?.name)}
             </div>
+            {!isReturn && (
+              <div>
+                <span className="text-slate-500">
+                  {data.packedAt || !data.packerId ? "Người soạn" : "Người được chọn soạn"}:{" "}
+                </span>
+                {valueOrDash(data.packer?.name || data.packerSnapshot?.name)}
+                {data.packedAt && (
+                  <span className="text-slate-500"> · {formatDateTimeDDMMYYYY(data.packedAt)}</span>
+                )}
+              </div>
+            )}
             <div>
               <span className="text-slate-500">Người hoàn thành: </span>
               {valueOrDash(data.completer?.name || data.completerSnapshot?.name)}
@@ -204,11 +223,10 @@ export const SaleDetailModal: React.FC<Props> = ({
                 })}
                 {!lines.length && (
                   <tr>
-                    <td
-                      colSpan={data.vatMode === "line" ? 8 : 5}
-                      className="py-10 text-center text-slate-500"
-                    >
-                      Chưa có hàng hóa
+                    <td colSpan={data.vatMode === "line" ? 8 : 5} className="p-0">
+                      <StickyTableEmpty className="py-10 text-center text-slate-500">
+                        Chưa có hàng hóa
+                      </StickyTableEmpty>
                     </td>
                   </tr>
                 )}
@@ -242,7 +260,13 @@ export const SaleDetailModal: React.FC<Props> = ({
                 strong
               />
               <SummaryRow
-                label={isReturn ? "Đã hoàn khách" : "Khách đã trả"}
+                label={
+                  isReturn
+                    ? "Đã hoàn khách"
+                    : data.status === OrderStatus.COMPLETED
+                      ? "Khách đã trả"
+                      : "Thanh toán dự kiến"
+                }
                 value={formatMoney(paidAmount) || "0"}
                 title={
                   payments
@@ -257,7 +281,7 @@ export const SaleDetailModal: React.FC<Props> = ({
 
         <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-t border-slate-200 pt-3 pb-1">
           <Space wrap>
-            {!isReturn && onCreateReturn && (
+            {!isReturn && onCreateReturn && data.status === OrderStatus.COMPLETED && (
               <Button onClick={() => onCreateReturn(data)}>Tạo phiếu trả</Button>
             )}
             {canCancel && (
@@ -265,7 +289,21 @@ export const SaleDetailModal: React.FC<Props> = ({
                 Hủy
               </Button>
             )}
-            {canComplete && (
+            {canPack && (
+              <Button type="primary" icon={<InboxOutlined />} onClick={() => onPack?.(data)}>
+                Soạn hàng
+              </Button>
+            )}
+            {canPay && (
+              <Button
+                type="primary"
+                icon={<CheckCircleOutlined />}
+                onClick={() => onOpenUpdate?.(data)}
+              >
+                Thanh toán
+              </Button>
+            )}
+            {canComplete && !canPay && (
               <Button
                 type="primary"
                 icon={<CheckCircleOutlined />}

@@ -2,7 +2,7 @@ import { DiscountType } from "@/shared/constants/enum";
 import { FundType } from "@/modules/fund/fund.model";
 import type { Product } from "@/modules/product/product.model";
 import type { PosLine } from "./components/OrderLineTable";
-import { OrderType } from "./order.model";
+import { OrderType, SurplusMode } from "./order.model";
 import type { CachedOrder, PaymentMode, PosOrderType } from "@/shared/stores/orderCache.slice";
 
 import { calculateLineVat } from "./lineVat";
@@ -37,7 +37,86 @@ export const getPaymentSlots = (order?: Partial<CachedOrder>) => [
 
 export const getPaymentIndex = (mode: PaymentMode): number => (mode === "bank" ? 1 : 0);
 
-const CACHE_META_FIELDS = new Set(["id", "tempId", "label", "mode", "sourceId", "initialOrder"]);
+/** Trạng thái xử lý của đơn do server quyết định, không phải nội dung người dùng sửa. */
+export const ORDER_STATE_FIELDS = [
+  "status",
+  "packerId",
+  "packerSnapshot",
+  "packer",
+  "packedAt",
+  "_actions",
+] as const;
+
+/** Các ô tiền đang có hiệu lực theo hình thức thanh toán: [tiền mặt, chuyển khoản]. */
+export const getActivePayments = <T extends { amount?: number }>(
+  payments: T[],
+  mode: PaymentMode,
+): T[] =>
+  mode === "combined"
+    ? payments
+    : payments.map((item, index) =>
+        index === getPaymentIndex(mode) ? item : { ...item, amount: 0 },
+      );
+
+/**
+ * Điền lại số tiền khi tổng phải trả thay đổi. Kết hợp: giữ phần chuyển khoản,
+ * tiền mặt là phần còn thiếu.
+ */
+export const autoFillPayments = <T extends { amount?: number }>(
+  payments: T[],
+  mode: PaymentMode,
+  due: number,
+): T[] =>
+  payments.map((item, index) => {
+    if (mode !== "combined")
+      return index === getPaymentIndex(mode) ? { ...item, amount: due } : item;
+    return index === 0
+      ? { ...item, amount: Math.max(0, due - Number(payments[1]?.amount || 0)) }
+      : item;
+  });
+
+/**
+ * Số tiền ghi lên phiếu thu [tiền mặt, chuyển khoản]. Trả lại tiền thừa thì chỉ
+ * nhận phần đủ, ưu tiên chuyển khoản; tính vào công nợ thì nhận toàn bộ.
+ */
+export const getReceiptAmounts = (
+  payments: Array<{ amount?: number }>,
+  due: number,
+  surplusMode: SurplusMode,
+): [number, number] => {
+  const cash = Math.max(0, Number(payments[0]?.amount || 0));
+  const bank = Math.max(0, Number(payments[1]?.amount || 0));
+  if (surplusMode === "debt") return [cash, bank];
+  const bankReceipt = Math.min(bank, due);
+  return [Math.min(cash, due - bankReceipt), bankReceipt];
+};
+
+/**
+ * Tiền khách trả thừa và cách xử lý. Có chuyển khoản thì phần thừa luôn ghi nợ,
+ * vì tiền đã vào quỹ ngân hàng; khách lẻ không có công nợ nên bị chặn.
+ */
+export const getPaymentSurplus = (
+  activePayments: Array<{ amount?: number }>,
+  due: number,
+  selectedMode: SurplusMode | undefined,
+  hasPartner: boolean,
+): { surplus: number; hasBank: boolean; mode: SurplusMode; isBlocked: boolean } => {
+  const paid = activePayments.reduce((sum, item) => sum + Number(item.amount || 0), 0);
+  // Lệch dưới 1 đồng là do làm tròn, không phải tiền thừa.
+  const surplus = paid - due >= 1 ? paid - due : 0;
+  const hasBank = Number(activePayments[1]?.amount || 0) > 0;
+  const isBankSurplus = surplus > 0 && hasBank;
+  const wantsDebt = isBankSurplus || selectedMode === "debt";
+
+  return {
+    surplus,
+    hasBank,
+    mode: hasPartner && wantsDebt ? "debt" : "refund",
+    isBlocked: isBankSurplus && !hasPartner,
+  };
+};
+
+const CACHE_META_FIELDS = new Set(["id", "tempId", "label", "mode", "sourceId", "initialOrder", ...ORDER_STATE_FIELDS]);
 
 const comparableCacheData = (cache: Partial<CachedOrder>) =>
   Object.fromEntries(Object.entries(cache).filter(([key]) => !CACHE_META_FIELDS.has(key)));

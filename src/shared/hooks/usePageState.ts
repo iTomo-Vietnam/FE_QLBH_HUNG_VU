@@ -79,6 +79,7 @@ export function usePageState<T extends Entity = any>(params?: UsePageStateProps)
         if (v !== undefined && v.length > 0) {
           return true;
         }
+        if (key === "fundIds" && filter.fundType?.length) return true;
       }
     }
 

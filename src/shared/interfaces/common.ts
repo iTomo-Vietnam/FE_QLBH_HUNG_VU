@@ -257,6 +257,7 @@ export type FilterKey =
   | "supplierGroupIds"
   | "shipperGroupIds"
   | "fundIds"
+  | "fundType"
   | "bankIds"
   | "orderIds"
   | "storeIds"

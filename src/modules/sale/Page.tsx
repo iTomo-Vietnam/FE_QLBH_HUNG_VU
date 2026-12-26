@@ -27,14 +27,12 @@ import {
 import { CustomizeColumnButton } from "@/shared/components/table/CustomizeColumnButton";
 
 const TABLE_KEY = "sale-table";
+const DEFAULT_STATUSES = [OrderStatus.PENDING_PACKING, OrderStatus.DRAFT, OrderStatus.COMPLETED];
 
 const SalePage: React.FC = () => {
   const { getAvailableStores } = useGlobalData();
   const navigate = useNavigate();
-  const [statusValues, setStatusValues] = useState<OrderStatus[]>([
-    OrderStatus.DRAFT,
-    OrderStatus.COMPLETED,
-  ]);
+  const [statusValues, setStatusValues] = useState<OrderStatus[]>(DEFAULT_STATUSES);
   const [selectedRowKeys, setSelectedRowKeys] = useState<React.Key[]>([]);
   const { contentRef, printData, handlePrint: printSales } = usePrintHtml<Sale[]>();
   const state = usePageState<Sale>({ sortBy: "orderAt", sortOrder: SortOrder.DESC, filterUses });
@@ -57,6 +55,7 @@ const SalePage: React.FC = () => {
     removeMany: store.removeMany,
     getById: store.getById,
     getAll: store.getAll,
+    pack: store.pack,
     complete: store.complete,
     completeMany: store.completeMany,
     cancel: store.cancel,
@@ -144,9 +143,8 @@ const SalePage: React.FC = () => {
             <ButtonFilter
               filterActive={
                 state.isFilterActive ||
-                statusValues.length !== 2 ||
-                !statusValues.includes(OrderStatus.DRAFT) ||
-                !statusValues.includes(OrderStatus.COMPLETED)
+                statusValues.length !== DEFAULT_STATUSES.length ||
+                !DEFAULT_STATUSES.every((status) => statusValues.includes(status))
               }
               storeIds={state.storeIds}
               availableStores={getAvailableStores("sale")}
@@ -160,7 +158,7 @@ const SalePage: React.FC = () => {
               filterUses={filterUses}
               onClearFilter={() => {
                 state.pageAction.resetFilter();
-                setStatusValues([OrderStatus.DRAFT, OrderStatus.COMPLETED]);
+                setStatusValues(DEFAULT_STATUSES);
               }}
               enumFilters={[
                 {
@@ -204,6 +202,7 @@ const SalePage: React.FC = () => {
         onOpenUpdate={handlers.handleEditFromDetail}
         onCopy={handlers.handleCopy}
         onDelete={handlers.handleDelete}
+        onPack={handlers.handlePack}
         onComplete={handlers.handleComplete}
         onCancel={handlers.handleCancel}
         onCreateReturn={() =>

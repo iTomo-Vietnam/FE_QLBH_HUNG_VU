@@ -1,3 +1,4 @@
+import { StickyTableEmpty } from "../display/StickyTableEmpty";
 import React, { useMemo, useRef } from "react";
 import { Button, Empty, Form, FormInstance } from "antd";
 import type { Rule, FormListFieldData } from "antd/es/form";
@@ -593,7 +594,7 @@ export function FormListTable<T extends Record<string, any>>({
                         {fields.length === 0 ? (
                           <tr>
                             <td colSpan={totalCols}>
-                              <div className="h-32 flex items-center justify-center">
+                              <StickyTableEmpty className="h-32 flex items-center justify-center">
                                 {typeof emptyText === "function" ? (
                                   emptyText(add)
                                 ) : (
@@ -602,7 +603,7 @@ export function FormListTable<T extends Record<string, any>>({
                                     description={emptyText}
                                   />
                                 )}
-                              </div>
+                              </StickyTableEmpty>
                             </td>
                           </tr>
                         ) : (
@@ -764,13 +765,13 @@ export function FormListTable<T extends Record<string, any>>({
                     {fields.length === 0 ? (
                       <tr>
                         <td colSpan={totalCols}>
-                          <div className="h-32 flex items-center justify-center">
+                          <StickyTableEmpty className="h-32 flex items-center justify-center">
                             {typeof emptyText === "function" ? (
                               emptyText(add)
                             ) : (
                               <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={emptyText} />
                             )}
-                          </div>
+                          </StickyTableEmpty>
                         </td>
                       </tr>
                     ) : (

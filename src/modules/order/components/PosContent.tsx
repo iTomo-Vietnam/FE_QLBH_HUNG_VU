@@ -8,7 +8,7 @@ import { calculateLineVat } from "../lineVat";
 import { OrderType } from "../order.model";
 import { OrderProductSelect } from "./OrderProductSelect";
 import { OrderLineTable, PosLine } from "./OrderLineTable";
-import { PosInvoiceInfo, PosPayment, PosTotals } from "./PosInvoiceInfo";
+import { PosAction, PosInvoiceInfo, PosPayment, PosTotals } from "./PosInvoiceInfo";
 import { SaleReturnInvoiceInfo } from "./SaleReturnInvoiceInfo";
 
 interface Props {
@@ -41,7 +41,9 @@ interface Props {
   updatePayment: (values: Record<string, unknown>, index?: number) => void;
   payments: PosPayment[];
   changePaymentMode: (mode: PaymentMode) => void;
-  onSubmit: (print?: boolean) => void;
+  onAction: (action: PosAction) => void;
+  canPack: boolean;
+  canPay: boolean;
   loading: boolean;
 }
 
@@ -75,7 +77,9 @@ export const PosContent = ({
   updateExchangeLines,
   updatePayment,
   changePaymentMode,
-  onSubmit,
+  onAction,
+  canPack,
+  canPay,
   loading,
 }: Props) => (
   <div className="flex min-h-0 flex-1">
@@ -202,7 +206,7 @@ export const PosContent = ({
         updatePayment={updatePayment}
         payments={payments}
         changePaymentMode={changePaymentMode}
-        onSubmit={onSubmit}
+        onAction={onAction}
         loading={loading}
         readOnly={isReadOnlyReturn}
       />
@@ -217,7 +221,9 @@ export const PosContent = ({
         updatePayment={updatePayment}
         payments={payments}
         changePaymentMode={changePaymentMode}
-        onSubmit={onSubmit}
+        onAction={onAction}
+        canPack={canPack}
+        canPay={canPay}
         loading={loading}
       />
     )}

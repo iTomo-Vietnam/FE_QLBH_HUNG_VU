@@ -1,6 +1,5 @@
 import React from "react";
-import { Empty, Tag } from "antd";
-import { CubeIcon } from "@heroicons/react/24/solid";
+import { Tag } from "antd";
 import { InfoField, ProductImage } from "@/shared/components";
 import { formatDateTimeDDMMYYYY } from "@/shared/utils/date.util";
 import { formatMoney, formatQuantity } from "@/shared/utils/number.util";
@@ -9,19 +8,6 @@ import { Product } from "../../product.model";
 import { useGlobalData } from "@/shared/hooks";
 import { collectLocations } from "../../product.util";
 import { usePricePermission } from "../../usePricePermission";
-
-const SummaryCard: React.FC<{
-  label: string;
-  value: string;
-  color: string;
-}> = ({ label, value, color }) => (
-  <div className="rounded-xl border border-gray-100 bg-gradient-to-br from-white to-gray-50/50 p-4">
-    <p className="text-xs text-gray-500">{label}</p>
-    <p className="mt-1 text-xl font-bold" style={{ color }}>
-      {value}
-    </p>
-  </div>
-);
 
 const ProductPriceHistoryList: React.FC<{ data: Product }> = ({ data }) => {
   const histories = data.priceHistories || [];
@@ -128,50 +114,48 @@ export const InfoTab: React.FC<{ data: Product }> = ({ data }) => {
         <span>{data.note || <span className="text-secondary italic">Không có ghi chú</span>}</span>
       </section>
 
-      {/* <section className="rounded-xl border border-gray-100 bg-white p-5">
-        <h3 className="mb-3 text-sm font-semibold text-gray-700">Tồn kho hiện tại</h3>
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <SummaryCard
-            label="Tổng số lượng"
-            value={formatQuantity(stockMetadata?.total?.quantity) || "0"}
-            color="#2563eb"
-          />
-          <SummaryCard
-            label="Tổng giá trị tồn"
-            value={formatMoney(stockMetadata?.total?.value) || "0"}
-            color="#059669"
-          />
+      <section className="rounded-xl border border-gray-100 bg-white px-5 py-4">
+        <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
+          <h3 className="text-sm font-semibold text-gray-700">Tồn kho hiện tại</h3>
+          <div className="flex flex-wrap items-baseline gap-x-6 gap-y-1 text-sm text-gray-500">
+            <span>
+              Số lượng:{" "}
+              <b className="text-base text-blue-600">
+                {formatQuantity(stockMetadata?.total?.quantity) || "0"}
+              </b>{" "}
+              {data.baseUnit?.name}
+            </span>
+            <span>
+              Giá trị:{" "}
+              <b className="text-base text-emerald-600">
+                {formatMoney(stockMetadata?.total?.value) || "0"}
+              </b>
+            </span>
+          </div>
         </div>
 
-        {stocksByStore.length > 0 && (
-          <div className="mt-4 overflow-x-auto rounded-lg border border-gray-100">
-            <div className="grid min-w-[520px] grid-cols-[minmax(180px,1fr)_160px_180px] bg-gray-50 px-3 py-2 text-xs font-semibold text-gray-500">
-              <span>Chi nhánh</span>
-              <span className="text-right">Số lượng</span>
-              <span className="text-right">Giá trị tồn</span>
-            </div>
+        {stocksByStore.length > 1 && (
+          <div className="mt-2 divide-y divide-gray-100 text-sm">
             {stocksByStore.map(([storeId, stock]) => (
-              <div
-                key={storeId}
-                className="grid min-w-[520px] grid-cols-[minmax(180px,1fr)_160px_180px] border-t border-gray-100 px-3 py-2 text-sm"
-              >
-                <span className="font-medium text-gray-700">
+              <div key={storeId} className="flex items-center gap-3 py-1.5">
+                <span className="min-w-0 flex-1 truncate text-gray-700">
                   {storeNameById.get(storeId) || storeId}
                 </span>
-                <span className="text-right text-gray-700">
+                <span className="w-24 text-right font-medium text-gray-700">
                   {formatQuantity(stock.quantity) || "0"}
                 </span>
-                <span className="text-right text-gray-700">{formatMoney(stock.value) || "0"}</span>
+                <span className="w-32 text-right text-gray-500">
+                  {formatMoney(stock.value) || "0"}
+                </span>
               </div>
             ))}
           </div>
         )}
-        {!stockMetadata && <Empty className="py-6" description="Chưa có dữ liệu tồn kho" />}
-      </section> */}
+      </section>
 
-      <section className="rounded-xl border border-gray-100 bg-white p-5">
-        <h3 className="mb-3 text-sm font-semibold text-gray-700">Đơn vị quy đổi</h3>
-        {data.extraUnits?.length ? (
+      {!!data.extraUnits?.length && (
+        <section className="rounded-xl border border-gray-100 bg-white p-5">
+          <h3 className="mb-3 text-sm font-semibold text-gray-700">Đơn vị quy đổi</h3>
           <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
             {data.extraUnits.map((unit, index) => (
               <div key={unit.id || `${unit.unitId}-${index}`} className="rounded-lg bg-gray-50 p-3">
@@ -193,10 +177,8 @@ export const InfoTab: React.FC<{ data: Product }> = ({ data }) => {
               </div>
             ))}
           </div>
-        ) : (
-          <span className="text-sm italic text-gray-400">Chưa cấu hình đơn vị quy đổi</span>
-        )}
-      </section>
+        </section>
+      )}
 
       {canCostPrice && <ProductPriceHistoryList data={data} />}
     </div>

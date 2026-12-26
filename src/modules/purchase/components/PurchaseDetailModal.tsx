@@ -12,6 +12,7 @@ import {
 import { formatDateTimeDDMMYYYY } from "@/shared/utils/date.util";
 import { Purchase, OrderStatus, purchaseReturnStatusMap, purchaseStatusMap } from "../purchase.model";
 import { getLineProduct, getLineUnit } from "../purchase.util";
+import { StickyTableEmpty } from "@/shared/components/display/StickyTableEmpty";
 import { formatMoney, formatVnd } from "@/shared/utils";
 import { getCostPriceByStore } from "@/modules/product/product.util";
 import { useGlobalData } from "@/shared/hooks/useGlobalData";
@@ -195,12 +196,18 @@ export const PurchaseDetailModal: React.FC<PurchaseDetailModalProps> = ({
                         unitId: line.unitId,
                       }) ?? Number(line.costPriceAtTime || 0)
                     : 0;
+                  const isCostChanged = !isPurchaseReturn && !!line.isCostPriceChanged;
+                  // Giá vốn lưu theo đơn vị cơ bản, quy về ĐVT của dòng để so với đơn giá.
+                  const previousCost =
+                    Number(line.costPriceBefore || 0) * (Number(line.conversionRateAtTime) || 1);
                   const lineTotal = Number(line.subTotal ?? quantity * unitPrice);
 
                   return (
                     <tr
                       key={line.id || line.tempId || `${product.id || "line"}-${index}`}
-                      className="border-b border-slate-200 last:border-b-0 dark:border-slate-700"
+                      className={`border-b border-slate-200 last:border-b-0 dark:border-slate-700 ${
+                        isCostChanged ? "bg-amber-50 dark:bg-amber-900/20" : ""
+                      }`}
                     >
                       {isPurchaseReturn && (
                         <td className="px-3 py-3 text-center">{index + 1}</td>
@@ -209,7 +216,14 @@ export const PurchaseDetailModal: React.FC<PurchaseDetailModalProps> = ({
                         {displayValue(product.code)}
                       </td>
                       <td className="px-3 py-3 text-slate-900 dark:text-slate-100">
-                        <div>{displayValue(product.name)}</div>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span>{displayValue(product.name)}</span>
+                          {isCostChanged && (
+                            <Tag color="orange" className="m-0">
+                              Đổi giá vốn
+                            </Tag>
+                          )}
+                        </div>
                         {line.note && (
                           <div className="mt-1 text-xs italic text-slate-500">{line.note}</div>
                         )}
@@ -225,7 +239,16 @@ export const PurchaseDetailModal: React.FC<PurchaseDetailModalProps> = ({
                           {formatMoney(currentCostPrice)}
                         </td>
                       )}
-                      <td className="px-3 py-3 text-right">{formatMoney(unitPrice)}</td>
+                      <td className="px-3 py-3 text-right">
+                        <div className={isCostChanged ? "font-semibold text-orange-600" : ""}>
+                          {formatMoney(unitPrice) || "0"}
+                        </div>
+                        {isCostChanged && (
+                          <div className="text-xs text-slate-500">
+                            Giá vốn cũ: {formatMoney(previousCost) || "0"}
+                          </div>
+                        )}
+                      </td>
                       <td className="px-3 py-3 text-right font-semibold">
                         {formatMoney(lineTotal)}
                       </td>
@@ -234,8 +257,10 @@ export const PurchaseDetailModal: React.FC<PurchaseDetailModalProps> = ({
                 })}
                 {!lines.length && (
                   <tr>
-                    <td colSpan={isPurchaseReturn ? 8 : 5} className="py-10 text-center text-slate-500">
+                    <td colSpan={isPurchaseReturn ? 8 : 5} className="p-0">
+<StickyTableEmpty className="py-10 text-center text-slate-500">
                       Chưa có hàng hóa
+</StickyTableEmpty>
                     </td>
                   </tr>
                 )}

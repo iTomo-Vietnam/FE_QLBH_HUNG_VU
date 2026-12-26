@@ -14,6 +14,7 @@ import {
   BrandFilter,
   LocationFilter,
 } from "./AttributeFilter";
+import type { FundType } from "@/modules/fund/fund.model";
 import { FundFilter, BankFilter } from "./FundFilter";
 import { OrderFilter } from "./OrderFilter";
 import { ProductFilter } from "./ProductFilter";
@@ -58,25 +59,31 @@ const filterMap: Partial<Record<FilterKey, FilterDefinition>> = {
   locationIds: { defaultLabel: "Vị trí kho/kệ", component: LocationFilter },
 };
 
+/** Khóa lọc phụ nằm chung trong một mục lọc, được xóa cùng khóa chính. */
+const linkedKeys: Partial<Record<FilterKey, FilterKey[]>> = { fundIds: ["fundType"] };
+const withLinkedKeys = (key: FilterKey) => [key, ...(linkedKeys[key] || [])];
+
 export const FilterPanel: React.FC<FilterPanelProps> = ({
   filterUses,
   filterLabels,
   defaultOpenAll,
 }) => {
   const { currentStore, filter, handleSetFilter } = useGlobalData();
+  const hasFilter = (key: FilterKey) => withLinkedKeys(key).some((item) => filter?.[item]?.length);
+  const clearFilter = (keys: FilterKey[]) => {
+    const nextFilter: Filter = { ...filter };
+    keys.flatMap(withLinkedKeys).forEach((key) => delete nextFilter[key]);
+    handleSetFilter(nextFilter);
+  };
   const [activeKeys, setActiveKeys] = useState<FilterKey[]>(() =>
-    defaultOpenAll ? filterUses : filterUses.filter((key) => (filter?.[key]?.length ?? 0) > 0),
+    defaultOpenAll ? filterUses : filterUses.filter(hasFilter),
   );
 
   const handleToggle = (keys: string[]) => {
     const nextActiveKeys = keys as FilterKey[];
     const closedKeys = filterUses.filter((key) => !nextActiveKeys.includes(key));
 
-    if (closedKeys.length > 0) {
-      const nextFilter: Filter = { ...filter };
-      closedKeys.forEach((key) => delete nextFilter[key]);
-      handleSetFilter(nextFilter);
-    }
+    if (closedKeys.length > 0) clearFilter(closedKeys);
 
     setActiveKeys(nextActiveKeys);
   };
@@ -103,11 +110,8 @@ export const FilterPanel: React.FC<FilterPanelProps> = ({
               {filterLabels?.[key] || filterInfo.defaultLabel}
             </span>
 
-            {!!filter?.[key]?.length && (
-              <button
-                className="font-light"
-                onClick={() => handleSetFilter({ ...filter, [key]: [] })}
-              >
+            {hasFilter(key) && (
+              <button className="font-light" onClick={() => clearFilter([key])}>
                 Bỏ lọc
               </button>
             )}
@@ -120,6 +124,12 @@ export const FilterPanel: React.FC<FilterPanelProps> = ({
               showStore={!currentStore}
               data={filter?.[key] || []}
               setData={(data: any) => handleSetFilter({ ...filter, [key]: data })}
+              {...(key === "fundIds" && {
+                fundType: filter?.fundType?.[0],
+                // Đổi loại quỹ thì bỏ các quỹ đã chọn vì có thể thuộc loại khác.
+                setFundType: (type?: FundType) =>
+                  handleSetFilter({ ...filter, fundType: type ? [type] : [], fundIds: [] }),
+              })}
             />
           </div>
         ),

@@ -13,10 +13,26 @@ export enum OrderType {
   SALE_RETURN = "sale_return",
 }
 export enum OrderStatus {
+  /** Chỉ đơn bán: đã lên đơn, chờ kho soạn hàng. */
+  PENDING_PACKING = "pending_packing",
   DRAFT = "draft",
   COMPLETED = "completed",
   CANCELED = "canceled",
 }
+
+/** Trạng thái dùng cho các loại phiếu không có bước soạn hàng. */
+export const BaseOrderStatuses = [
+  OrderStatus.DRAFT,
+  OrderStatus.COMPLETED,
+  OrderStatus.CANCELED,
+] as const;
+
+/** Phiếu chưa hoàn tất, còn có thể xóa. */
+export const isPendingOrder = (status?: OrderStatus | null) =>
+  status === OrderStatus.DRAFT || status === OrderStatus.PENDING_PACKING;
+
+/** Khách đưa thừa: trả lại khách hoặc giữ lại, tính vào công nợ. */
+export type SurplusMode = "refund" | "debt";
 
 export interface OrderQuery extends ApiRequestQuery {
   statuses?: OrderStatus[];
@@ -66,6 +82,11 @@ export interface OrderLine extends Entity {
   commissionAmount?: number;
   deliveredQuantity?: number;
   serviceId?: string | null;
+  /** Nhập hàng: giá vốn của dòng khác giá vốn tại thời điểm nhập. */
+  isCostPriceChanged?: boolean;
+  costPriceBefore?: number | null;
+  /** Vị trí kho/kệ, chỉ có ở đơn chờ soạn. */
+  locationNames?: string[];
   type?: string;
 }
 
@@ -87,6 +108,12 @@ export interface Order extends StoreEntity {
   completerId: string | null;
   completerSnapshot?: UserSnapshot | null;
   completer?: User | null;
+
+  // TODO ===== Người soạn hàng (đơn bán) =====
+  packerId?: string | null;
+  packerSnapshot?: UserSnapshot | null;
+  packer?: User | null;
+  packedAt?: Date | string | null;
 
   // TODO ===== Người hủy đơn hàng (có thể khác creator) =====
   cancelerId: string | null;
@@ -153,4 +180,9 @@ export interface Order extends StoreEntity {
   amountToRefund?: number; // số tiền cần trả khách
   amountToCollect?: number; // số tiền cần thu thêm
   actualShippingFee?: number; // phí vận chuyển thực tế (nếu có)
+
+  // Chỉ gửi lên khi lưu
+  notifyAllPackers?: boolean;
+  completeImmediately?: boolean;
+  surplusMode?: SurplusMode;
 }

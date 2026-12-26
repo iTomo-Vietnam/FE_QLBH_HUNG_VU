@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useGlobalData } from "@/shared/hooks/useGlobalData";
 import { Notification as NotificationData } from "@/shared/interfaces/notification";
 import { useNotification } from "@/shared/hooks/useNotification";
+import { usePushPermission } from "@/shared/hooks/usePushPermission";
 import socket from "@/shared/services/socket";
 import { BellIcon } from "@heroicons/react/24/outline";
 import { formatDateDDMMYYYY } from "@/shared/utils/date.util";
@@ -122,6 +123,8 @@ const Notification: React.FC = () => {
     page,
     size: 10,
   });
+
+  const pushPermission = usePushPermission();
 
   const bellIconRef = useRef<HTMLDivElement>(null);
   const notifyTableRef = useRef<HTMLDivElement>(null);
@@ -244,6 +247,22 @@ const Notification: React.FC = () => {
                 </button>
               )}
             </div>
+
+            {pushPermission.canEnable && (
+              <div className="flex items-center justify-between gap-3 border-b border-gray-100 px-4 py-2 text-xs dark:border-gray-800">
+                <span className="text-gray-600 dark:text-gray-300">
+                  Nhận thông báo cả khi không mở trang
+                </span>
+                <Button
+                  size="small"
+                  type="primary"
+                  loading={pushPermission.enabling}
+                  onClick={pushPermission.enable}
+                >
+                  Bật thông báo
+                </Button>
+              </div>
+            )}
 
             {/* List */}
             <div className="overflow-y-auto max-h-[480px] bg-panel dark:bg-gray-900 overflow-x-hidden">

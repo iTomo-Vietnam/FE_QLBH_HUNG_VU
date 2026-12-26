@@ -1,17 +1,37 @@
 import { App } from "antd";
 import { useCallback } from "react";
 import { useDispatch } from "react-redux";
+import { useNavigate } from "react-router-dom";
 
 import type { Sale } from "@/modules/sale";
 import type { CachedOrder, PaymentMode, PosOrderType } from "@/shared/stores/orderCache.slice";
 import { addNewCache, removeOrderCache } from "@/shared/stores/orderCache.slice";
 import type { PosPayment, PosTotals } from "../components/PosInvoiceInfo";
 import { calculateLineVat } from "../lineVat";
-import { emptyOrder } from "../pos.utils";
+import {
+  emptyOrder,
+  getActivePayments,
+  getPaymentSurplus,
+  getReceiptAmounts,
+} from "../pos.utils";
 import { Order, OrderType } from "../order.model";
+import { privateRoutesName } from "@/shared/constants/routerName";
 import { FundType } from "@/modules/fund/fund.model";
 
 type SaveOrder = (data: Partial<Order>, options?: { onSuccess?: (data?: Sale) => void }) => void;
+
+export interface PosSubmitOptions {
+  print?: boolean;
+  /** Chỉ kiểm tra dữ liệu, chưa lưu. */
+  validateOnly?: boolean;
+  /** Thanh toán (hoàn tất) đơn trong cùng lần lưu. */
+  completeImmediately?: boolean;
+  packerId?: string | null;
+  notifyAllPackers?: boolean;
+  /** Lưu xong mở luôn màn soạn hàng. */
+  openPacking?: boolean;
+  onSaved?: () => void;
+}
 
 interface Options {
   type: PosOrderType;
@@ -52,11 +72,20 @@ export const usePosSubmit = ({
   onTransferPaymentCreated,
 }: Options) => {
   const dispatch = useDispatch();
+  const navigate = useNavigate();
   const { message } = App.useApp();
 
   return useCallback(
-    (print = false) => {
-      if (isReadOnlyReturn) return;
+    ({
+      print = false,
+      validateOnly = false,
+      completeImmediately = false,
+      packerId = null,
+      notifyAllPackers = false,
+      openPacking = false,
+      onSaved,
+    }: PosSubmitOptions = {}): boolean => {
+      if (isReadOnlyReturn) return false;
       const linesWithQuantity = (lines: Record<string, any>[]) =>
         lines.filter((line) => {
           const quantity = Number(line.quantity || 0);
@@ -67,12 +96,12 @@ export const usePosSubmit = ({
       const hasReturnLines = payloadReturnLines.length > 0;
       const hasExchangeLines = payloadExchangeLines.length > 0;
 
-      if (!activeOrder || !currentStore) return;
+      if (!activeOrder || !currentStore) return false;
       if (type === OrderType.SALE_RETURN && !hasReturnLines) {
         message.error("Vui lòng chọn ít nhất 1 hàng hóa để hoàn trả");
-        return;
+        return false;
       }
-      if (type === OrderType.SALE && !hasExchangeLines) return;
+      if (type === OrderType.SALE && !hasExchangeLines) return false;
 
       const {
         id: cacheId,
@@ -84,8 +113,20 @@ export const usePosSubmit = ({
         paymentMethod: _paymentMethod,
         paidAmount: _paidAmount,
         paymentMode: _paymentMode,
+        surplusMode: selectedSurplusMode,
         ...data
       } = activeOrder;
+      const paymentDue =
+        type === OrderType.SALE
+          ? totals.totalAmount
+          : exchangeTotals.totalAmount - returnTotals.totalAmount;
+      const { mode: surplusMode, isBlocked: isSurplusBlocked } = getPaymentSurplus(
+        getActivePayments(payments, paymentMode),
+        Math.max(0, paymentDue),
+        selectedSurplusMode,
+        Boolean(activeOrder.partnerId),
+      );
+      const isPacking = type === OrderType.SALE && mode !== "edit";
       const selectedPaymentAmount = Math.max(
         0,
         Number(payment?.amount ?? Math.abs(totals.totalAmount) ?? 0),
@@ -113,16 +154,26 @@ export const usePosSubmit = ({
         }))
         .filter((item) => item.amount > 0)
         .map(({ fund, ...item }) => ({ ...item, fundId: item.fundId || null }));
+      // Cửa hàng trả tiền cho khách (đơn trả hàng) thì không có tiền thừa.
+      const isCustomerPaying = type === OrderType.SALE || paymentDue > 0;
+      if (!print && isCustomerPaying && isSurplusBlocked) {
+        message.error("Khách chuyển khoản thừa: chọn khách hàng để ghi nợ hoặc thu đúng số tiền đơn");
+        return false;
+      }
       if (!print && paymentItems.some((item) => !item.fundId)) {
         message.error("Vui lòng chọn quỹ thanh toán");
-        return;
+        return false;
       }
+      if (validateOnly) return true;
       const payload: Partial<Order> = {
         ...(data as Partial<Order>),
         ...(mode === "edit" && sourceId ? { id: sourceId } : { tempId: cacheId }),
         storeId: currentStore.id,
         ...(mode !== "edit" ? { shippingFee: null, shipperId: null, isFreeShipping: true } : {}),
         type: type as Order["type"],
+        surplusMode,
+        completeImmediately: completeImmediately || undefined,
+        ...(isPacking ? { packerId, notifyAllPackers } : {}),
         orderAt: new Date(String(activeOrder.orderAt || new Date().toISOString())),
         ...(type === OrderType.SALE_RETURN
           ? {
@@ -163,22 +214,48 @@ export const usePosSubmit = ({
           code: mode === "edit" ? activeOrder.code || "" : "",
           store: currentStore,
           lines: payload.lines?.map((line, index) => ({ ...line, ...lineAmounts?.[index] })),
-          paidAmount: paymentItems.reduce((sum, item) => sum + item.amount, 0),
+          paidAmount: getReceiptAmounts(
+            [0, 1].map((index) => ({
+              amount:
+                paymentMode === "combined" || index === (paymentMode === "bank" ? 1 : 0)
+                  ? Number(
+                      (paymentMode === "combined" ? payments[index]?.amount : selectedPaymentAmount) ||
+                        0,
+                    )
+                  : 0,
+            })),
+            Math.max(0, totals.totalAmount),
+            surplusMode,
+          ).reduce((sum, amount) => sum + amount, 0),
         } as Sale]);
-        return;
+        return true;
       }
 
       const onSuccess = (savedOrder?: Sale) => {
         dispatch(removeOrderCache(activeOrder.id));
         dispatch(addNewCache({ type, order: emptyOrder(type) }));
-        message.success(mode === "edit" ? "Đã cập nhật phiếu" : "Đã tạo phiếu");
-        if (mode !== "edit" && savedOrder && hasBankPayment) {
-          onTransferPaymentCreated?.(savedOrder);
+        message.success(
+          completeImmediately
+            ? "Đã thanh toán đơn hàng"
+            : mode === "edit"
+              ? "Đã cập nhật phiếu"
+              : isPacking
+                ? "Đã gửi đơn cho kho soạn hàng"
+                : "Đã tạo phiếu",
+        );
+        onSaved?.();
+        if (openPacking && savedOrder) {
+          navigate(privateRoutesName.salePacking.replace(":id", savedOrder.id));
+          return;
         }
+        // Đơn bán chỉ thực nhận tiền khi thanh toán, không phải lúc lên đơn.
+        const isPaid = type === OrderType.SALE ? completeImmediately : mode !== "edit";
+        if (isPaid && savedOrder && hasBankPayment) onTransferPaymentCreated?.(savedOrder);
       };
 
       if (mode === "edit" && sourceId) orderStore.update?.(payload, { onSuccess });
       else orderStore.create?.(payload, { onSuccess });
+      return true;
     },
     [
       activeOrder,
@@ -188,6 +265,7 @@ export const usePosSubmit = ({
       exchangeTotals,
       isReadOnlyReturn,
       message,
+      navigate,
       orderStore,
       onTransferPaymentCreated,
       payment,

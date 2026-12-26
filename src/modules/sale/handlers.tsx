@@ -10,6 +10,7 @@ import { OrderStatus } from "./model";
 import { Sale } from "./model";
 
 type Props = HandlersInput<Sale> & {
+  pack?: (id: string) => Promise<Sale | undefined>;
   complete?: (id: string) => Promise<void>;
   completeMany?: (ids: string[]) => Promise<void>;
   cancel?: (id: string, reason?: string) => Promise<void>;
@@ -25,6 +26,7 @@ export const useSaleHandlers = ({
   remove,
   removeMany,
   getById,
+  pack,
   complete,
   completeMany,
   cancel,
@@ -66,6 +68,9 @@ export const useSaleHandlers = ({
       setOpenDetail?.(true);
     });
   const handleOpenEdit = update ? (record: Sale) => withDetails(record, openPos) : undefined;
+  const handlePack = pack
+    ? (record: Sale) => navigate(privateRoutesName.salePacking.replace(":id", record.id))
+    : undefined;
   const handleCopy = create
     ? (record: Sale) =>
         withDetails(record, (data) => {
@@ -88,6 +93,10 @@ export const useSaleHandlers = ({
             updatedAt: _updatedAt,
             deleterId: _deleterId,
             deleterSnapshot: _deleterSnapshot,
+            packerId: _packerId,
+            packer: _packer,
+            packerSnapshot: _packerSnapshot,
+            packedAt: _packedAt,
             _actions: _actions,
             lines,
             returnLines: _returnLines,
@@ -266,6 +275,7 @@ export const useSaleHandlers = ({
     handleOpenAdd,
     handleOpenDetail,
     handleOpenEdit,
+    handlePack,
     handleCopy,
     handleDelete,
     handleComplete,

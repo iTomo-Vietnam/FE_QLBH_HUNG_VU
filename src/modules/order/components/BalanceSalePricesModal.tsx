@@ -1,11 +1,14 @@
 import { Alert, InputNumber, Modal } from "antd";
 import { useState } from "react";
 import type { CachedOrder } from "@/shared/stores/orderCache.slice";
-import { calculateLineVat } from "../lineVat";
 import { balanceSalePrices } from "../balanceSalePrices";
 import type { PosLine } from "./OrderLineTable";
 import { InputMoney, InputPercentage, ProductImage } from "@/shared/components";
 import { formatMoney, getMainFile } from "@/shared/utils";
+import type { FormatData } from "@/shared/interfaces/format";
+import type { Product } from "@/modules/product/product.model";
+
+const moneyFormat = { currency: { decimalPrecision: 2 } } as FormatData;
 
 interface Props {
   order: CachedOrder;
@@ -15,14 +18,24 @@ interface Props {
 }
 
 export const BalanceSalePricesModal = ({ order, lines, onClose, onApply }: Props) => {
+  // Đơn giá làm gốc để tính; chỉ thay đổi khi sửa thành tiền.
+  const [baseLines, setBaseLines] = useState(lines);
   const [taxRates, setTaxRates] = useState(() => lines.map((line) => Number(line.taxRate || 0)));
-  const [targets, setTargets] = useState(() =>
-    calculateLineVat(lines, order.discountType, order.discountValue).amounts.map(
-      (line) => line.totalAmount,
-    ),
+  // Thành tiền người dùng vừa nhập, để trống ở các dòng chưa sửa.
+  const [targets, setTargets] = useState<(number | undefined)[]>([]);
+  const result = balanceSalePrices(baseLines, targets, order, taxRates);
+  const hasDifference = result?.amounts.some(
+    (amount, i) => targets[i] !== undefined && amount.totalAmount !== targets[i],
   );
-  const result = balanceSalePrices(lines, targets, order, taxRates);
-  const hasDifference = result?.amounts.some((amount, i) => amount.totalAmount !== targets[i]);
+  const commonTaxRate = taxRates.every((rate) => rate === taxRates[0]) ? taxRates[0] : undefined;
+
+  const changeTaxRates = (nextRates: number[]) => {
+    // Sửa VAT giữ nguyên đơn giá đang hiển thị, thành tiền tính lại theo VAT mới.
+    if (result) setBaseLines(result.lines);
+    setTargets([]);
+    setTaxRates(nextRates);
+  };
+
   return (
     <Modal
       open
@@ -36,6 +49,22 @@ export const BalanceSalePricesModal = ({ order, lines, onClose, onApply }: Props
         if (result) onApply(result.lines);
       }}
     >
+      <div className="mb-3 flex flex-wrap items-center gap-x-4 gap-y-2">
+        <label className="flex items-center gap-2 font-medium">
+          VAT toàn bộ (%)
+          <span className="w-28">
+            <InputPercentage
+              aria-label="VAT toàn bộ"
+              suggestions={[0, 5, 8, 10]}
+              value={commonTaxRate}
+              onChange={(value) => changeTaxRates(lines.map(() => Number(value || 0)))}
+            />
+          </span>
+        </label>
+        <span className="text-xs text-gray-500">
+          Sửa VAT giữ nguyên đơn giá và tính lại thành tiền. Sửa thành tiền sẽ tính lại đơn giá.
+        </span>
+      </div>
       <div className="max-h-[60vh] overflow-auto">
         <table className="w-full min-w-[930px] table-auto border-collapse text-sm">
           <colgroup>
@@ -85,7 +114,7 @@ export const BalanceSalePricesModal = ({ order, lines, onClose, onApply }: Props
                   <ProductImage
                     shape="square"
                     size={48}
-                    image={getMainFile((line.product?.code || line.productSnapshot)?.image)}
+                    image={getMainFile((line.product || (line.productSnapshot as Product))?.image)}
                   />
                 </td>
                 <td className="min-w-0 px-3 py-2 font-medium">
@@ -96,16 +125,16 @@ export const BalanceSalePricesModal = ({ order, lines, onClose, onApply }: Props
                 </td>
                 <td className="px-3 py-2 text-right">{line.quantity}</td>
                 <td className="px-3 py-2 text-right">
-                  {result && formatMoney(result.lines[i].unitPrice)}
+                  {result && (formatMoney(result.lines[i].unitPrice, moneyFormat) || "0")}
                 </td>
                 <td className="px-3 py-2 text-right">
                   <InputPercentage
                     aria-label={`VAT ${line.productSnapshot.name}`}
-                    suggestions={[5, 8, 10]}
+                    suggestions={[0, 5, 8, 10]}
                     value={taxRates[i]}
                     onChange={(value) =>
-                      setTaxRates((current) =>
-                        current.map((rate, j) => (j === i ? Number(value || 0) : rate)),
+                      changeTaxRates(
+                        taxRates.map((rate, j) => (j === i ? Number(value || 0) : rate)),
                       )
                     }
                   />
@@ -116,10 +145,10 @@ export const BalanceSalePricesModal = ({ order, lines, onClose, onApply }: Props
                     min={0}
                     precision={2}
                     controls={false}
-                    value={targets[i]}
+                    value={targets[i] ?? result?.amounts[i].totalAmount}
                     onChange={(value) =>
                       setTargets((current) =>
-                        current.map((old, j) => (j === i ? Number(value || 0) : old)),
+                        lines.map((_, j) => (j === i ? Number(value || 0) : current[j])),
                       )
                     }
                   />
@@ -140,7 +169,7 @@ export const BalanceSalePricesModal = ({ order, lines, onClose, onApply }: Props
         <Alert
           className="mt-3"
           type="info"
-          message="Đơn giá được làm tròn đến hai chữ số thập phân. Kiểm tra cột Tiền sau cân đối trước khi áp dụng."
+          message="Đơn giá được làm tròn đến hai chữ số thập phân. Thành tiền thực tế có thể lệch nhẹ so với số đã nhập."
         />
       )}
     </Modal>

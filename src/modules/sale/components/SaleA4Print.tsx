@@ -163,8 +163,8 @@ export const SaleA4Print: React.FC<SaleA4PrintProps> = ({ data, index = 1, lengt
             <td className="text-right">{formatMoney(paid) || "0"}</td>
           </tr>
           <tr>
-            <td>Còn lại:</td>
-            <td className="text-right">{formatMoney(remaining)}</td>
+            <td>{remaining < 0 ? "Tiền thừa tính vào công nợ:" : "Còn lại:"}</td>
+            <td className="text-right">{formatMoney(Math.abs(remaining)) || "0"}</td>
           </tr>
         </tbody>
       </table>

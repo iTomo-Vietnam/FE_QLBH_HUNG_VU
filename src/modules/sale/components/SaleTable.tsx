@@ -95,10 +95,24 @@ export const SaleTable: React.FC<Props> = ({ dataSource, summaryData, onViewDeta
         render: (record: Sale) => formatMoney(Number(record.paidAmount || 0)),
       },
       {
+        title: "Người soạn",
+        key: "packer",
+        width: 150,
+        render: (record: Sale) =>
+          record.packedAt ? record.packer?.name || record.packerSnapshot?.name || "" : "",
+      },
+      {
+        title: "Thời gian soạn",
+        dataIndex: "packedAt",
+        key: "packedAt",
+        width: 150,
+        render: (value) => (value ? formatDateTimeDDMMYYYY(value) : ""),
+      },
+      {
         title: "Trạng thái",
         dataIndex: "status",
         key: "status",
-        width: 80,
+        width: 120,
         align: "center",
         fixed: "right",
         render: (value: OrderStatus) => <SaleStatusTag value={value} />,
