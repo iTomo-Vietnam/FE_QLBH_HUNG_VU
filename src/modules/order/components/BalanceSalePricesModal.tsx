@@ -49,7 +49,7 @@ export const BalanceSalePricesModal = ({ order, lines, onClose, onApply }: Props
         if (result) onApply(result.lines);
       }}
     >
-      <div className="mb-3 flex flex-wrap items-center gap-x-4 gap-y-2">
+      <div className="mb-3 flex flex-wrap items-center gap-x-4 gap-y-2 justify-end pr-40">
         <label className="flex items-center gap-2 font-medium">
           VAT toàn bộ (%)
           <span className="w-28">
@@ -61,9 +61,6 @@ export const BalanceSalePricesModal = ({ order, lines, onClose, onApply }: Props
             />
           </span>
         </label>
-        <span className="text-xs text-gray-500">
-          Sửa VAT giữ nguyên đơn giá và tính lại thành tiền. Sửa thành tiền sẽ tính lại đơn giá.
-        </span>
       </div>
       <div className="max-h-[60vh] overflow-auto">
         <table className="w-full min-w-[930px] table-auto border-collapse text-sm">
