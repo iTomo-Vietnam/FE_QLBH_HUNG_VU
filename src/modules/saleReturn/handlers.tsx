@@ -74,7 +74,13 @@ export const useSaleReturnHandlers = ({
             okText: "Xóa",
             okButtonProps: { danger: true },
             cancelText: "Hủy",
-            onOk: () => remove(data.id, { onSuccess: () => removeCachedOrder(data.id) }),
+            onOk: () => remove(data.id, {
+              onSuccess: () => {
+                removeCachedOrder(data.id);
+                setOpenDetail?.(false);
+                setRowData(undefined);
+              },
+            }),
           }),
         );
       }
@@ -90,7 +96,11 @@ export const useSaleReturnHandlers = ({
             okText: "Hủy phiếu",
             okButtonProps: { danger: true },
             cancelText: "Đóng",
-            onOk: () => cancel(data.id).then(() => removeCachedOrder(data.id)),
+            onOk: () =>
+              cancel(data.id).then(() => {
+                removeCachedOrder(data.id);
+                handleOpenDetail(data);
+              }),
           }),
         );
       }
@@ -105,7 +115,11 @@ export const useSaleReturnHandlers = ({
             content: `Bạn có chắc muốn hoàn thành phiếu ${data.code}?`,
             okText: "Hoàn thành",
             cancelText: "Đóng",
-            onOk: () => complete(data.id),
+            onOk: () =>
+              complete(data.id).then(() => {
+                removeCachedOrder(data.id);
+                handleOpenDetail(data);
+              }),
           }),
         );
       }

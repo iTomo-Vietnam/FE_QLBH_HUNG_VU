@@ -1,8 +1,9 @@
+import { CustomizeColumnButton } from "@/shared/components/table";
 import React, { useState } from "react";
 import { useGlobalData } from "@/shared/hooks/useGlobalData";
 import { usePageState } from "@/shared/hooks/usePageState";
 import { AddButton, Panel, SearchInput } from "@/shared/components";
-import { PanelFilter } from "@/shared/components/filters";
+import { ButtonFilter } from "@/shared/components/filters";
 import { SortOrder } from "@/shared/constants/enum";
 import { usePurchaseReturnStore } from "./order.store";
 import {
@@ -16,6 +17,7 @@ import { PurchaseReturnAddUpdateModal } from "@/modules/purchase/components/Purc
 import { PurchaseReturnDetailModal } from "@/modules/purchase/components/PurchaseReturnDetailModal";
 import { filterUses, rangerItems, sortItems } from "@/modules/purchase/filterItem";
 import { usePurchaseHandlers } from "@/modules/purchase/purchase.handlers";
+import { useNotificationDetailNavigation } from "@/shared/hooks/useNotificationDetailNavigation";
 
 const PurchaseReturnPage: React.FC = () => {
   const { currentStore } = useGlobalData();
@@ -78,6 +80,7 @@ const PurchaseReturnPage: React.FC = () => {
   });
 
   const handleOpenAdd = handlers.handleOpenAdd;
+  useNotificationDetailNavigation<Purchase>(handlers.handleOpenDetail);
   const handleClearFilter = () => {
     pageAction.resetFilter();
     setStatusValues([OrderStatus.DRAFT, OrderStatus.COMPLETED]);
@@ -89,43 +92,46 @@ const PurchaseReturnPage: React.FC = () => {
 
   return (
     <div className="flex h-full w-full gap-3" aria-label="Phiếu trả hàng nhập">
-      <PanelFilter
-        filterActive={
-          isFilterActive ||
-          statusValues.length !== 2 ||
-          !statusValues.includes(OrderStatus.DRAFT) ||
-          !statusValues.includes(OrderStatus.COMPLETED)
-        }
-        sortItems={sortItems}
-        sortValue={{ sortBy, sortOrder }}
-        onSortChange={pageAction.handleSortChange}
-        rangerItems={rangerItems}
-        rangerValue={ranger}
-        onRangerChange={pageAction.handleRangerChange}
-        filterUses={filterUses}
-        onClearFilter={handleClearFilter}
-        enumFilters={[
-          {
-            label: "Trạng thái",
-            items: purchaseReturnStatusItems,
-            value: statusValues,
-            onChange: handleStatusChange,
-          },
-        ]}
-      />
       <div className="flex min-w-0 flex-1 flex-col gap-3">
         <div className="flex items-center justify-between gap-3">
           <SearchInput value={keyword} onSearch={pageAction.handleSearch} />
-          <AddButton
-            title="Thêm phiếu trả hàng"
-            onOpenAdd={handleOpenAdd}
-            disabled={Boolean(handleOpenAdd) && !currentStore}
-            tooltip={
-              !currentStore && handleOpenAdd
-                ? "Hãy chuyển sang chi nhánh để thêm phiếu trả hàng nhập"
-                : undefined
-            }
-          />
+          <div className="flex shrink-0 items-center gap-2">
+            <ButtonFilter
+              filterActive={
+                isFilterActive ||
+                statusValues.length !== 2 ||
+                !statusValues.includes(OrderStatus.DRAFT) ||
+                !statusValues.includes(OrderStatus.COMPLETED)
+              }
+              sortItems={sortItems}
+              sortValue={{ sortBy, sortOrder }}
+              onSortChange={pageAction.handleSortChange}
+              rangerItems={rangerItems}
+              rangerValue={ranger}
+              onRangerChange={pageAction.handleRangerChange}
+              filterUses={filterUses}
+              onClearFilter={handleClearFilter}
+              enumFilters={[
+                {
+                  label: "Trạng thái",
+                  items: purchaseReturnStatusItems,
+                  value: statusValues,
+                  onChange: handleStatusChange,
+                },
+              ]}
+            />
+            <CustomizeColumnButton tableKey="purchase-return-table" />
+            <AddButton
+              title="Thêm phiếu trả hàng"
+              onOpenAdd={handleOpenAdd}
+              disabled={Boolean(handleOpenAdd) && !currentStore}
+              tooltip={
+                !currentStore && handleOpenAdd
+                  ? "Hãy chuyển sang chi nhánh để thêm phiếu trả hàng nhập"
+                  : undefined
+              }
+            />
+          </div>
         </div>
         <Panel className="min-w-0 flex-1">
           <PurchaseReturnTable
@@ -135,11 +141,6 @@ const PurchaseReturnPage: React.FC = () => {
             setPage={setPage}
             setSize={setSize}
             onViewDetail={handlers.handleOpenDetail}
-            onEdit={handlers.handleOpenEdit}
-            onDelete={handlers.handleDelete}
-            onCancel={handlers.handleCancel}
-            onComplete={handlers.handleComplete}
-            onCopy={handlers.handleCopy}
           />
         </Panel>
       </div>

@@ -18,7 +18,6 @@ export const filterUses: FilterKey[] = [
   "customerIds",
   "creatorIds",
   "completerIds",
-  "shipperIds",
   "productIds",
   "fundIds",
 ];

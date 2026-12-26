@@ -14,7 +14,8 @@ import {
   BrandFilter,
   LocationFilter,
 } from "./AttributeFilter";
-import { FundFilter } from "./FundFilter";
+import type { FundType } from "@/modules/fund/fund.model";
+import { FundFilter, BankFilter } from "./FundFilter";
 import { OrderFilter } from "./OrderFilter";
 import { ProductFilter } from "./ProductFilter";
 import { RoleFilter } from "./RoleFilter";
@@ -34,8 +35,10 @@ type FilterDefinition = {
 
 const filterMap: Partial<Record<FilterKey, FilterDefinition>> = {
   creatorIds: { defaultLabel: "Người tạo", component: UserFilter },
-  completerIds: { defaultLabel: "Người hoàn thành", component: UserFilter },
   updaterIds: { defaultLabel: "Người cập nhật", component: UserFilter },
+  completerIds: { defaultLabel: "Người hoàn thành", component: UserFilter },
+  exporterIds: { defaultLabel: "Người xuất kho", component: UserFilter },
+  importerIds: { defaultLabel: "Người nhập kho", component: UserFilter },
   userIds: { defaultLabel: "Người dùng", component: UserFilter },
   supplierIds: { defaultLabel: "Nhà cung cấp", component: SupplierFilter },
   customerIds: { defaultLabel: "Khách hàng", component: CustomerFilter },
@@ -45,9 +48,9 @@ const filterMap: Partial<Record<FilterKey, FilterDefinition>> = {
   supplierGroupIds: { defaultLabel: "Nhóm nhà cung cấp", component: SupplierGroupFilter },
   shipperGroupIds: { defaultLabel: "Nhóm đơn vị vận chuyển", component: ShipperGroupFilter },
   fundIds: { defaultLabel: "Quỹ", component: FundFilter },
+  bankIds: { defaultLabel: "Ngân hàng", component: BankFilter },
   unitIds: { defaultLabel: "Đơn vị tính", component: UnitFilter },
   orderIds: { defaultLabel: "Đơn hàng", component: OrderFilter },
-  itemIds: { defaultLabel: "Mặt hàng", component: ProductFilter },
   storeIds: { defaultLabel: "Cửa hàng", component: StoreFilter },
   roleIds: { defaultLabel: "Vai trò", component: RoleFilter },
   productIds: { defaultLabel: "Hàng hóa", component: ProductFilter },
@@ -56,25 +59,31 @@ const filterMap: Partial<Record<FilterKey, FilterDefinition>> = {
   locationIds: { defaultLabel: "Vị trí kho/kệ", component: LocationFilter },
 };
 
+/** Khóa lọc phụ nằm chung trong một mục lọc, được xóa cùng khóa chính. */
+const linkedKeys: Partial<Record<FilterKey, FilterKey[]>> = { fundIds: ["fundType"] };
+const withLinkedKeys = (key: FilterKey) => [key, ...(linkedKeys[key] || [])];
+
 export const FilterPanel: React.FC<FilterPanelProps> = ({
   filterUses,
   filterLabels,
   defaultOpenAll,
 }) => {
   const { currentStore, filter, handleSetFilter } = useGlobalData();
+  const hasFilter = (key: FilterKey) => withLinkedKeys(key).some((item) => filter?.[item]?.length);
+  const clearFilter = (keys: FilterKey[]) => {
+    const nextFilter: Filter = { ...filter };
+    keys.flatMap(withLinkedKeys).forEach((key) => delete nextFilter[key]);
+    handleSetFilter(nextFilter);
+  };
   const [activeKeys, setActiveKeys] = useState<FilterKey[]>(() =>
-    defaultOpenAll ? filterUses : filterUses.filter((key) => (filter?.[key]?.length ?? 0) > 0),
+    defaultOpenAll ? filterUses : filterUses.filter(hasFilter),
   );
 
   const handleToggle = (keys: string[]) => {
     const nextActiveKeys = keys as FilterKey[];
     const closedKeys = filterUses.filter((key) => !nextActiveKeys.includes(key));
 
-    if (closedKeys.length > 0) {
-      const nextFilter: Filter = { ...filter };
-      closedKeys.forEach((key) => delete nextFilter[key]);
-      handleSetFilter(nextFilter);
-    }
+    if (closedKeys.length > 0) clearFilter(closedKeys);
 
     setActiveKeys(nextActiveKeys);
   };
@@ -88,10 +97,7 @@ export const FilterPanel: React.FC<FilterPanelProps> = ({
       {
         key,
         label: (
-          <div
-            className="flex justify-between items-center"
-            onClick={(e) => e.stopPropagation()}
-          >
+          <div className="flex justify-between items-center" onClick={(e) => e.stopPropagation()}>
             <span
               onClick={() => {
                 if (!activeKeys.includes(key)) {
@@ -104,11 +110,8 @@ export const FilterPanel: React.FC<FilterPanelProps> = ({
               {filterLabels?.[key] || filterInfo.defaultLabel}
             </span>
 
-            {!!filter?.[key]?.length && (
-              <button
-                className="font-light"
-                onClick={() => handleSetFilter({ ...filter, [key]: [] })}
-              >
+            {hasFilter(key) && (
+              <button className="font-light" onClick={() => clearFilter([key])}>
                 Bỏ lọc
               </button>
             )}
@@ -121,6 +124,12 @@ export const FilterPanel: React.FC<FilterPanelProps> = ({
               showStore={!currentStore}
               data={filter?.[key] || []}
               setData={(data: any) => handleSetFilter({ ...filter, [key]: data })}
+              {...(key === "fundIds" && {
+                fundType: filter?.fundType?.[0],
+                // Đổi loại quỹ thì bỏ các quỹ đã chọn vì có thể thuộc loại khác.
+                setFundType: (type?: FundType) =>
+                  handleSetFilter({ ...filter, fundType: type ? [type] : [], fundIds: [] }),
+              })}
             />
           </div>
         ),

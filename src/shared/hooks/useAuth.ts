@@ -1,6 +1,7 @@
 import { useMutation } from "@tanstack/react-query";
 import { apiEndpoint } from "@/shared/constants/apiEndpoint";
 import { getData, postData, putData } from "@/shared/api/apiClient";
+import { takePushToken } from "@/shared/services/pushNotification";
 import { useErrorState } from "./useErrorState";
 import { handleErrorMessage } from "../utils/handleMessageError";
 import { ApiResponse, BaseFailurePayload } from "../interfaces/api";
@@ -33,9 +34,7 @@ export const useAuth = () => {
       onSuccess: (res) => {
         notify("success", "Đăng nhập thành công");
         opts?.onSuccess?.(res);
-        console.log({
-          res,
-        });
+
         if (opts?.rememberMe) {
           localStorage.setItem("loginData", JSON.stringify(res.data));
         } else {
@@ -72,7 +71,8 @@ export const useAuth = () => {
     sessionStorage.removeItem("currentStore");
     sessionStorage.removeItem("loginData");
 
-    logoutMutation.mutate(data, {
+    // Gỡ thiết bị khỏi tài khoản để không nhận thông báo sau khi đăng xuất.
+    logoutMutation.mutate({ ...data, deviceToken: takePushToken() }, {
       onError: (err: any) => {
         const errorData = handleErrorMessage(err);
         console.error({ errorData });

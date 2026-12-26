@@ -8,12 +8,11 @@ import { SorterResult } from "antd/es/table/interface";
 import { getInitialConfigColumns } from "./columnConfig";
 import { PaginationProps, SummaryData } from "@/shared/interfaces/api";
 import { useGlobalData } from "@/shared/hooks/useGlobalData";
-import { checkCanPermission } from "@/shared/utils/permission.util";
+import { checkSelection } from "@/shared/utils/common.util";
 import { CustomPagination } from "../CustomPagination";
 import { CLASSNAME } from "@/shared/constants/ui";
 import { Entity } from "@/shared/base/entity";
 import { formatDateTimeDDMMYYYY } from "@/shared/utils/date.util";
-import { DropdownAction } from "../dropdown";
 import { ExpandIconButton } from "../button/ExpandIconButton";
 
 export interface TableColumnConfigProps extends Omit<TableProps, "pagination"> {
@@ -26,7 +25,6 @@ export interface TableColumnConfigProps extends Omit<TableProps, "pagination"> {
   hasFilter?: boolean;
   detailTableColumns?: ColumnsConfigType;
   detailTableTitle?: string;
-  actionWidth?: number | string;
   showTotal?: boolean;
   resize?: boolean;
   summaryData?: SummaryData | null;
@@ -39,54 +37,21 @@ export interface TableColumnConfigProps extends Omit<TableProps, "pagination"> {
   showUpdater?: boolean;
   setPage?: (page: number) => void;
   setSize?: (size: number) => void;
-  onEdit?: (record: any) => void;
-  onDelete?: (record: any) => void;
-  onCopy?: (record: any) => void;
-  onUpdate?: (record: any) => void;
   onViewDetail?: (record: any) => void;
-  onExportPdf?: (record: any) => void;
-  onExportExcel?: (record: any) => void;
-  onPrint?: (record: any) => void;
-  onPrintBarcode?: (record: any) => void;
-
-  onExport?: (record: any) => void;
-  onImport?: (record: any) => void;
-
-  onResetPassword?: (record: any) => void;
-
-  onApprove?: (record: any) => void;
-  onReject?: (record: any) => void;
-  onCustomerApprove?: (record: any) => void;
-  onCustomerReject?: (record: any) => void;
-  onCreatePurchase?: (record: any) => void;
-  onCreateQuotation?: (record: any) => void;
-
-  // hủy đơn, khôi phục đơn
-  onConfirm?: (record: any) => void;
-  onCancel?: (record: any) => void;
-  onRestore?: (record: any) => void;
   onSort?: (field: string | undefined, type: string | undefined) => void;
-  onComplete?: (record: any) => void;
 }
 
-export interface ObjectTableProps extends Omit<
-  TableColumnConfigProps,
-  "columns" | "tableKey" | "itemName"
-> {
+export interface ObjectTableProps extends Omit<TableColumnConfigProps, "columns" | "itemName" | "tableKey"> {
   onShowProgress?: (record: any) => void;
 }
 
 const projectName = "TOTO PAINT";
 
-// Keep configured data-column widths numeric and bounded. The trailing action
-// column is intentionally excluded from this rule so it can absorb spare
-// table width while still using a minimum width for its toolbar.
 const DEFAULT_COLUMN_WIDTH = 120;
 const MIN_COLUMN_WIDTH = 40;
 const MAX_COLUMN_WIDTH = 600;
 const INDEX_COLUMN_WIDTH = 50;
 const EXPAND_COLUMN_WIDTH = 32;
-const ACTION_COLUMN_MIN_WIDTH = 50;
 
 const getStableColumnWidth = (width: unknown, fallback: unknown = DEFAULT_COLUMN_WIDTH) => {
   const parsedWidth = typeof width === "number" ? width : Number(width);
@@ -109,7 +74,6 @@ export const TableColumnConfig: React.FC<TableColumnConfigProps> = ({
   itemName,
   detailTableColumns,
   detailTableTitle,
-  actionWidth = 60,
   showTotal = true,
   resize = false,
   className,
@@ -120,29 +84,9 @@ export const TableColumnConfig: React.FC<TableColumnConfigProps> = ({
   showUpdater = false,
   setPage,
   setSize,
-  onEdit,
-  onDelete,
-  onCopy,
-  onUpdate,
-  onConfirm,
-  onCancel,
-  onRestore,
   onSort,
-  onComplete,
   onViewDetail,
-  onExportPdf,
-  onExportExcel,
-  onPrint,
-  onPrintBarcode,
-  onExport,
-  onImport,
-  onResetPassword,
-  onApprove,
-  onReject,
-  onCustomerApprove,
-  onCustomerReject,
-  onCreatePurchase,
-  onCreateQuotation,
+  onRow,
   rowSelection,
   ...rest
 }) => {
@@ -219,7 +163,7 @@ export const TableColumnConfig: React.FC<TableColumnConfigProps> = ({
     (Array.isArray(record.details) && record.details.length > 0) ||
     (Array.isArray(record.items) && record.items.length > 0);
   const hasAnyExpandable = dataSource.some(
-    (record, index) => !record.isSummary && hasRowExpandable(record),
+    (record) => !record.isSummary && hasRowExpandable(record),
   );
   const indexRen = (value: any, record: any, index: number) => {
     return record.isSummary
@@ -250,11 +194,6 @@ export const TableColumnConfig: React.FC<TableColumnConfigProps> = ({
     const leftFixedCols = visibleCols.filter((c) => c.fixed === "left");
     const normalCols = visibleCols.filter((c) => !c.fixed);
     const rightFixedCols = visibleCols.filter((c) => c.fixed === "right");
-    const actionColumnMinWidth = Math.max(
-      ACTION_COLUMN_MIN_WIDTH,
-      getStableColumnWidth(actionWidth, 60),
-    );
-
     const mapCol = (col: ColumnsConfigType[number]) => {
       const width = getStableColumnWidth(col.width);
 
@@ -309,106 +248,6 @@ export const TableColumnConfig: React.FC<TableColumnConfigProps> = ({
             onHeaderCell: () => ({ width: 150 }),
           }
         : null,
-      // ── _actions: luôn ghim phải ──
-      {
-        title: (
-          <CustomizeColumnDisplay
-            title={"Tùy chỉnh cột hiển thị"}
-            content={
-              <HandleColumnSelector
-                columns={configColumns}
-                onConfigColumns={setConfigColumns}
-                onResetColumns={() => setConfigColumns(mergedColumns)}
-              />
-            }
-          />
-        ),
-        key: "_actions",
-        className: "action-column",
-        fixed: "right",
-        align: "right",
-        // Deliberately leave this column flexible. It is the trailing column,
-        // so rc-table will give it the remaining table width when available.
-        // The minimum is applied to the cells below to protect the toolbar.
-        width: undefined,
-        ellipsis: true,
-        onHeaderCell: () => ({
-          style: {
-            minWidth: actionColumnMinWidth,
-          },
-        }),
-        onCell: () => ({ style: { minWidth: actionColumnMinWidth } }),
-        render(record: any) {
-          const canEdit = !!onEdit && !!checkCanPermission(record, "update");
-          const canDelete = !!onDelete && !!checkCanPermission(record, "delete");
-          const canConfirm = !!onConfirm && !!checkCanPermission(record, "confirm");
-          const canCancel = !!onCancel && !!checkCanPermission(record, "cancel");
-          const canComplete = !!onComplete && !!checkCanPermission(record, "complete");
-
-          const canExport = !!onExport && !!checkCanPermission(record, "export");
-          const canPrint = !!onPrint && !!checkCanPermission(record, "export");
-          const canImport = !!onImport && !!checkCanPermission(record, "import");
-
-          const canApprove = !!onApprove && !!checkCanPermission(record, "approve");
-          const canReject = !!onReject && !!checkCanPermission(record, "reject");
-          const canCustomerApprove =
-            !!onCustomerApprove && !!checkCanPermission(record, "customerApprove");
-          const canCustomerReject =
-            !!onCustomerReject && !!checkCanPermission(record, "customerReject");
-
-          const canCreatePurchase =
-            !!onCreatePurchase && !!checkCanPermission(record, "createPurchase");
-          const canCreateQuotation =
-            !!onCreateQuotation && !!checkCanPermission(record, "createQuotation");
-
-          const hideActions = !!record.isChild || !!record.isSummary;
-          return (
-            <div className="flex w-full min-w-[50px] justify-end">
-              <div
-                onClick={(e) => e.stopPropagation()}
-                className={`
-                  hover:text-white flex justify-center
-                  ${CLASSNAME.inputHeight}
-                  `}
-              >
-                {hideActions ? (
-                  <></>
-                ) : (
-                  <DropdownAction
-                    onDelete={canDelete ? () => onDelete(record) : undefined}
-                    onEdit={canEdit ? () => onEdit(record) : undefined}
-                    onApprove={canApprove ? () => onApprove(record) : undefined}
-                    onReject={canReject ? () => onReject(record) : undefined}
-                    onCustomerApprove={
-                      canCustomerApprove ? () => onCustomerApprove(record) : undefined
-                    }
-                    onCustomerReject={
-                      canCustomerReject ? () => onCustomerReject(record) : undefined
-                    }
-                    onCreatePurchase={
-                      canCreatePurchase ? () => onCreatePurchase(record) : undefined
-                    }
-                    onCreateQuotation={
-                      canCreateQuotation ? () => onCreateQuotation(record) : undefined
-                    }
-                    onConfirm={canConfirm ? () => onConfirm(record) : undefined}
-                    onComplete={canComplete ? () => onComplete(record) : undefined}
-                    onCancel={canCancel ? () => onCancel(record) : undefined}
-                    onExport={canExport ? () => onExport(record) : undefined}
-                    onImport={canImport ? () => onImport(record) : undefined}
-                    onCopy={onCopy ? () => onCopy(record) : undefined}
-                    onViewDetail={onViewDetail ? () => onViewDetail(record) : undefined}
-                    onExportPdf={onExportPdf ? () => onExportPdf(record) : undefined}
-                    onExportExcel={onExportExcel ? () => onExportExcel(record) : undefined}
-                    onPrint={canPrint ? () => onPrint(record) : undefined}
-                    onPrintBarcode={onPrintBarcode ? () => onPrintBarcode(record) : undefined}
-                  />
-                )}
-              </div>
-            </div>
-          );
-        },
-      },
     ].filter(Boolean) as TableColumnsType;
 
     // Add EXPAND_COLUMN at the beginning if has expandable data
@@ -489,15 +328,10 @@ export const TableColumnConfig: React.FC<TableColumnConfigProps> = ({
           ...(rowSelection.getCheckboxProps?.(record) || {}),
           ...(record?.isSummary ? { disabled: true } : {}),
         }),
-        renderCell: (
-          checked: boolean,
-          record: any,
-          index: number,
-          originNode: React.ReactNode,
-        ) =>
+        renderCell: (checked: boolean, record: any, index: number, originNode: React.ReactNode) =>
           record?.isSummary
             ? null
-            : rowSelection.renderCell?.(checked, record, index, originNode) ?? originNode,
+            : (rowSelection.renderCell?.(checked, record, index, originNode) ?? originNode),
       }
     : undefined;
 
@@ -578,11 +412,44 @@ export const TableColumnConfig: React.FC<TableColumnConfigProps> = ({
         }
         className={CLASSNAME.table + (className ? ` ${className}` : "")}
         scroll={{ x: "max-content", y: "max-content" }}
+        onRow={(record, index) => {
+          const rowProps = onRow?.(record, index);
+          if (!rowProps?.onClick && !onViewDetail) return rowProps || {};
+
+          return {
+            ...rowProps,
+            onClick: (event) => {
+              if (
+                record.isSummary ||
+                checkSelection() ||
+                (event.target instanceof Element &&
+                  event.target.closest(
+                    "a, button, input, select, textarea, label, [role='button'], .ant-table-selection-column",
+                  ))
+              ) return;
+
+              if (rowProps?.onClick) rowProps.onClick(event);
+              else onViewDetail?.(record);
+            },
+          };
+        }}
         rowClassName={(record: any) =>
-          record.isSummary ? "summary-row sticky-top-row font-semibold" : "cursor-pointer"
+          record.isSummary
+            ? "summary-row sticky-top-row font-semibold"
+            : onViewDetail || onRow ? "cursor-pointer" : ""
         }
         rowSelection={normalizedRowSelection}
         {...rest}
+      />
+      <CustomizeColumnDisplay
+        tableKey={tableKey}
+        content={
+          <HandleColumnSelector
+            columns={configColumns}
+            onConfigColumns={setConfigColumns}
+            onResetColumns={() => setConfigColumns(mergedColumns)}
+          />
+        }
       />
     </div>
   );

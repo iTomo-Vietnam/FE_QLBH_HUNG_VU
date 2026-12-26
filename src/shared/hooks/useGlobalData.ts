@@ -4,12 +4,15 @@ import { RootState } from "@/shared/stores";
 import {
   setCollapsed,
   setDrawerOpen,
+  setDrawerOpenKey,
+  clearDrawerOpenKey,
   setCustomTitle,
   setFilter,
   setHorizontal,
   setThemeMode,
   setTotalUnread,
   setInfo,
+  setPermissions,
   setIsMobile,
   clearState,
   setCurrentStore,
@@ -17,7 +20,7 @@ import {
 import { ThemeMode } from "@/shared/interfaces/common";
 import { UserInfo } from "../interfaces/auth";
 import { Store } from "@/shared/base/entity";
-import { privateRoutesName } from "../constants/routerName";
+import { Module, readPermissionFallbackMap } from "../constants";
 
 export const useGlobalData = () => {
   const dispatch = useDispatch();
@@ -25,6 +28,7 @@ export const useGlobalData = () => {
     horizontal,
     collapsed,
     drawerOpen,
+    drawerOpenKey,
     format,
     info,
     isMobile,
@@ -35,6 +39,7 @@ export const useGlobalData = () => {
     filter,
     currentStore,
   } = useSelector((state: RootState) => state.Global, shallowEqual);
+  const allStores = info?.allStores || [];
 
   const handleSetIsMobile = useCallback(
     (isMobile: boolean) => {
@@ -92,6 +97,14 @@ export const useGlobalData = () => {
     },
     [dispatch],
   );
+  const handleSetDrawerOpenKey = useCallback(
+    (key: string) => dispatch(setDrawerOpenKey(key)),
+    [dispatch],
+  );
+  const handleClearDrawerOpenKey = useCallback(
+    (key: string) => dispatch(clearDrawerOpenKey(key)),
+    [dispatch],
+  );
   const handleSetThemeMode = useCallback(
     (mode: ThemeMode) => {
       dispatch(setThemeMode(mode));
@@ -107,24 +120,56 @@ export const useGlobalData = () => {
       }
       dispatch(setCurrentStore(company));
 
+      if (company && !info?.isAdmin) {
+        const storePermissions = info?.storeUsers?.find(
+          (storeUser) => storeUser.storeId === company.id,
+        )?.role?.permissions;
+        dispatch(setPermissions(storePermissions || null));
+      }
+
       if (reload) {
         setTimeout(() => {
           window.location.reload();
         }, 500);
       }
     },
-    [dispatch],
+    [dispatch, info],
   );
 
   const handleClearState = useCallback(() => {
     dispatch(clearState());
   }, [dispatch]);
 
+  const getAvailableStores = useCallback(
+    (module: Module): Store[] => {
+      if (!info) return [];
+      if (info.isAdmin) return allStores;
+
+      const fallbackModules = readPermissionFallbackMap[module] || [];
+      const hasReadPermission = (permissions?: Record<string, string[]>) =>
+        Boolean(
+          permissions?.[module]?.includes("read") ||
+            fallbackModules.some(
+              (fallback) =>
+                permissions?.[fallback]?.includes("read") ||
+                permissions?.[fallback]?.includes("create"),
+            ),
+        );
+
+      return (info.storeUsers || [])
+        .filter((storeUser) => hasReadPermission(storeUser.role?.permissions))
+        .map((storeUser) => storeUser.store)
+        .filter((store): store is Store => Boolean(store));
+    },
+    [allStores, info],
+  );
+
   return {
     currentStore,
     horizontal,
     collapsed,
     drawerOpen,
+    drawerOpenKey,
     format,
     info,
     isMobile,
@@ -133,6 +178,8 @@ export const useGlobalData = () => {
     customTitle,
     themeMode,
     filter,
+    allStores,
+    getAvailableStores,
     handleSetIsMobile,
     handleSetTotalUnread,
     handleSetCustomTitle,
@@ -143,6 +190,8 @@ export const useGlobalData = () => {
     handleSetCollapsed,
     handleSetThemeMode,
     handleSetDrawerOpen,
+    handleSetDrawerOpenKey,
+    handleClearDrawerOpenKey,
     handleSetCurrentStore,
     handleClearState,
   };

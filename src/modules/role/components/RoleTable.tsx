@@ -14,17 +14,7 @@ export const RoleTable: React.FC<Props> = ({ onViewDetail, ...rest }) => {
         dataIndex: "name",
         key: "name",
         width: 220,
-        render: (v: string, r: Role) => (
-          <span
-            className="cursor-pointer text-blue-600 hover:text-blue-800 hover:underline"
-            onClick={(e) => {
-              e.stopPropagation();
-              onViewDetail?.(r);
-            }}
-          >
-            {v}
-          </span>
-        ),
+        render: (v: string) => v,
       },
       {
         title: "Số user",
@@ -36,7 +26,7 @@ export const RoleTable: React.FC<Props> = ({ onViewDetail, ...rest }) => {
       },
       { title: "Ghi chú", dataIndex: "note", key: "note", width: 200, ellipsis: true },
     ],
-    [onViewDetail],
+    [],
   );
-  return <TableColumnConfig columns={columns} itemName="Vai trò" tableKey="role-table" {...rest} />;
+  return <TableColumnConfig onViewDetail={onViewDetail} columns={columns} itemName="Vai trò" tableKey="role-table" {...rest} />;
 };

@@ -15,6 +15,7 @@ import PublicLayout from "./shared/layout/Public";
 import AuthMiddleware from "./shared/middleware/AuthMiddleware";
 import PrivateLayout from "./shared/layout/Private";
 import { privateRoutesName } from "./shared/constants";
+import { PushNotificationHandler } from "./shared/components/PushNotificationHandler";
 
 dayjs.locale("vi");
 
@@ -93,6 +94,9 @@ const App: React.FC = () => {
           Button: {
             controlHeight: 32,
           },
+          Card: {
+            colorBorderSecondary: "var(--color-border)",
+          },
         },
       }}
       typography={{
@@ -101,14 +105,10 @@ const App: React.FC = () => {
         },
       }}
     >
-      <BrowserRouter
-        future={{
-          v7_startTransition: true,
-          v7_relativeSplatPath: true,
-        }}
-      >
+      <BrowserRouter>
         <AntdApp>
           <OnlineStatusNotifier />
+          <PushNotificationHandler />
           <Routes>
             {publicRoutes.map((route, index) => {
               const Page = route.component;

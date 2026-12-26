@@ -8,7 +8,7 @@ import { useSaleReturnStore } from "@/modules/saleReturn/store";
 import { Order, OrderType } from "./order.model";
 import { PosContent } from "./components/PosContent";
 import { PosLine } from "./components/OrderLineTable";
-import { PosPayment } from "./components/PosInvoiceInfo";
+import { PosAction, PosPayment } from "./components/PosInvoiceInfo";
 import { PosActionMenu } from "./components/PosActionMenu";
 import { PosHeader } from "./components/PosHeader";
 import { SaleReturnSourceModal } from "@/modules/saleReturn/components/SaleReturnSourceModal";
@@ -19,6 +19,9 @@ import {
   getAllocatedReturnValue,
   getLinesGrossAmount,
   hasCacheChanges,
+  getPaymentIndex,
+  ORDER_STATE_FIELDS,
+  getPaymentSlots,
 } from "./pos.utils";
 import { usePosLineActions } from "./hooks/usePosLineActions";
 import { usePosProductActions } from "./hooks/usePosProductActions";
@@ -27,6 +30,7 @@ import { usePosReturnSource } from "./hooks/usePosReturnSource";
 import {
   addNewCache,
   CachedOrder,
+  PaymentMode,
   PosOrderType,
   removeOrderCache,
   setCurrentOrderCache,
@@ -41,7 +45,10 @@ import { privateRoutesName } from "@/shared/constants/routerName";
 import { FundType } from "@/modules/fund/fund.model";
 import { Sale } from "../sale";
 import { SaleA4PrintDocument } from "../sale/components/SaleA4Print";
+import { PackerSelectModal } from "../sale/components/PackerSelectModal";
 import { usePrintHtml } from "@/shared/hooks/usePrintHtml";
+import { TransferNoteAddUpdateModal } from "@/modules/transferNote/components";
+import { useTransferNoteStore } from "@/modules/transferNote/transferNote.store";
 
 type PosLocationState = { order?: Order; openSourcePicker?: boolean };
 
@@ -61,6 +68,9 @@ export const PosPage: React.FC = () => {
   const previousReturnGrossAmount = useRef<{ syncKey: string; amount: number }>();
   const customerSelectRef = useRef<HTMLDivElement>(null);
   const [sourcePickerOpen, setSourcePickerOpen] = useState(false);
+  const [packerModalOpen, setPackerModalOpen] = useState(false);
+  const [transferNoteOpen, setTransferNoteOpen] = useState(false);
+  const [transferNoteReferenceCode, setTransferNoteReferenceCode] = useState("");
   const {
     contentRef: printContentRef,
     printData,
@@ -77,6 +87,9 @@ export const PosPage: React.FC = () => {
 
   const saleStore = useSaleStore({ page: 1, size: 100, isLocked: true });
   const saleReturnStore = useSaleReturnStore({ page: 1, size: 100, isLocked: true });
+  const transferNoteStore = useTransferNoteStore({ isLocked: true }, () =>
+    setTransferNoteOpen(false),
+  );
   const orderStore = type === OrderType.SALE ? saleStore : saleReturnStore;
   const productStore = useProductStore({ page: 1, size: 16, isLocked: !currentStore });
 
@@ -125,6 +138,16 @@ export const PosPage: React.FC = () => {
       initializedEdit.current = editId;
       if (!currentStore && existing.store) {
         handleSetCurrentStore(existing.store as Order["store"], false);
+      }
+      // Đơn có thể đã được soạn từ lúc mở trước đó.
+      if (locationState?.order) {
+        const latest = locationState.order as unknown as Record<string, unknown>;
+        dispatch(
+          updateOrderCache({
+            id: existing.id,
+            order: Object.fromEntries(ORDER_STATE_FIELDS.map((key) => [key, latest[key]])),
+          }),
+        );
       }
       dispatch(setCurrentOrderCache(existing.id));
       return;
@@ -214,7 +237,11 @@ export const PosPage: React.FC = () => {
           taxValue: order.returnTaxValue,
         },
       );
-      const exchanged = calculateTotals(exchangeLines, order);
+      const exchanged = calculateTotals(exchangeLines, {
+        ...order,
+        vatMode: "order",
+        shippingFee: 0,
+      });
       return {
         ...exchanged,
         totalAmount: exchanged.totalAmount - returned.totalAmount,
@@ -238,8 +265,12 @@ export const PosPage: React.FC = () => {
     [activeOrder, returnLines, type],
   );
   const exchangeTotals = useMemo(
-    () => calculateTotals(exchangeLines, activeOrder || (emptyOrder(type) as CachedOrder)),
-    [activeOrder, exchangeLines, type],
+    () =>
+      calculateTotals(exchangeLines, {
+        ...(activeOrder || (emptyOrder(type) as CachedOrder)),
+        ...(isSaleReturn ? { vatMode: "order" as const, shippingFee: 0 } : {}),
+      }),
+    [activeOrder, exchangeLines, type, isSaleReturn],
   );
 
   const updateActive = useCallback(
@@ -282,7 +313,7 @@ export const PosPage: React.FC = () => {
       previousReturnGrossAmount.current?.syncKey !== syncKey ||
       previousReturnGrossAmount.current.amount !== returnGrossAmount;
     const sourceDiscountType = (source.discountType || DiscountType.AMOUNT) as DiscountType;
-    const sourceTaxType = (source.taxType || DiscountType.PERCENT) as DiscountType;
+    const sourceTaxType = (source.taxType || DiscountType.AMOUNT) as DiscountType;
 
     if (!shouldSync) return;
 
@@ -374,36 +405,58 @@ export const PosPage: React.FC = () => {
     onError: (text) => message.error(text),
   });
 
-  const payment = activeOrder?.incomeExpenses?.[0] as PosPayment | undefined;
+  const payments = getPaymentSlots(activeOrder) as PosPayment[];
+  const paymentMode = (activeOrder?.paymentMode || "cash") as PaymentMode;
+  const payment = payments[getPaymentIndex(paymentMode)] as PosPayment | undefined;
 
-  const updatePayment = (values: Record<string, unknown>) => {
+  const updatePayment = (values: Record<string, unknown>, index = getPaymentIndex(paymentMode)) => {
+    const nextPayments = getPaymentSlots(activeOrder);
     updateActive({
-      incomeExpenses: [
-        {
-          ...(payment || {}),
-          ...values,
-        },
-      ],
+      incomeExpenses: nextPayments.map((item, itemIndex) =>
+        itemIndex === index ? { ...item, ...values } : item,
+      ),
     });
   };
 
-  const changePaymentMode = (mode: FundType) => {
+  const changePaymentMode = (mode: PaymentMode) => {
+    const paymentDue = Math.abs(Number(totals.totalAmount || 0));
+    const slots = getPaymentSlots(activeOrder);
+    const amountIndex = mode === FundType.BANK ? 1 : 0;
+
     updateActive({
       paymentMode: mode,
-      incomeExpenses: [
-        {
-          ...(payment || {}),
-          fundId: null,
-          fund: null,
-        },
-      ],
+      incomeExpenses: slots.map((item, index) => ({
+        ...item,
+        amount: index === amountIndex ? paymentDue : 0,
+      })),
     });
   };
+
+  const handleTransferPaymentCreated = useCallback(
+    (savedOrder: Sale) => {
+      if (!transferNoteStore.create || !savedOrder.code) return;
+      modal.success({
+        centered: true,
+        title: "Tạo phiếu thành công",
+        content: (
+          <span>
+            Mã phiếu: <strong>{savedOrder.code}</strong>. Phiếu có thanh toán chuyển khoản.
+          </span>
+        ),
+        okText: "Ghi chú chuyển khoản",
+        onOk: () => {
+          setTransferNoteReferenceCode(savedOrder.code || "");
+          setTransferNoteOpen(true);
+        },
+      });
+    },
+    [modal, transferNoteStore.create],
+  );
 
   const submit = usePosSubmit({
     type,
     activeOrder,
-    currentStoreId: currentStore?.id,
+    currentStore,
     isReadOnlyReturn,
     returnLines,
     exchangeLines,
@@ -411,9 +464,22 @@ export const PosPage: React.FC = () => {
     returnTotals,
     exchangeTotals,
     payment,
+    payments,
+    paymentMode,
     orderStore,
     printSales,
+    onTransferPaymentCreated: handleTransferPaymentCreated,
   });
+
+  const canPack = Boolean(saleStore.pack);
+  const handleAction = (action: PosAction) => {
+    if (action === "print") submit({ print: true });
+    else if (action === "pay") submit({ completeImmediately: true });
+    else if (action === "savePack") submit({ packerId: info?.id, openPacking: true });
+    else if (action === "send") {
+      if (submit({ validateOnly: true })) setPackerModalOpen(true);
+    } else submit();
+  };
 
   const { openReturnFromSale } = usePosReturnSource({
     saleStore,
@@ -527,6 +593,7 @@ export const PosPage: React.FC = () => {
           </div>
         ) : (
           <PosContent
+            storeId={currentStore.id}
             type={type}
             activeOrder={activeOrder}
             isSaleReturn={isSaleReturn}
@@ -538,6 +605,7 @@ export const PosPage: React.FC = () => {
             returnTotals={returnTotals}
             exchangeTotals={exchangeTotals}
             payment={payment}
+            payments={payments}
             productLoading={productStore.loading}
             products={filteredProducts}
             customerSelectRef={customerSelectRef}
@@ -554,7 +622,9 @@ export const PosPage: React.FC = () => {
             updateExchangeLines={updateExchangeLines}
             updatePayment={updatePayment}
             changePaymentMode={changePaymentMode}
-            onSubmit={submit}
+            onAction={handleAction}
+            canPack={canPack}
+            canPay={Boolean(saleStore.complete)}
             loading={orderStore.creating || orderStore.updating}
           />
         )}
@@ -570,6 +640,21 @@ export const PosPage: React.FC = () => {
           setSourcePickerOpen(false);
           navigate(`${privateRoutesName.pos}?type=${OrderType.SALE_RETURN}`);
         }}
+      />
+      <PackerSelectModal
+        open={packerModalOpen}
+        loading={orderStore.creating}
+        defaultPackerId={canPack ? info?.id : undefined}
+        onClose={() => setPackerModalOpen(false)}
+        onSubmit={(selection) => submit({ ...selection, onSaved: () => setPackerModalOpen(false) })}
+      />
+      <TransferNoteAddUpdateModal
+        open={transferNoteOpen}
+        initialReferenceCode={transferNoteReferenceCode}
+        errors={transferNoteStore.errors}
+        loading={transferNoteStore.creating}
+        onAdd={transferNoteStore.create}
+        onClose={() => setTransferNoteOpen(false)}
       />
     </Layout>
   );

@@ -1,7 +1,6 @@
 import React, { useMemo, useState } from "react";
 import { moduleMap, Module } from "@/shared/constants";
 import { logActionMapping, OperationLog, targetEntityMapping } from "../operationLog.model";
-import { Button, Tooltip } from "antd";
 import { ColumnsConfigType, ObjectTableProps, TableColumnConfig } from "@/shared/components";
 import { formatDateTimeDDMMYYYY } from "@/shared/utils";
 
@@ -62,26 +61,12 @@ export const OperationLogTable: React.FC<ObjectTableProps> = ({ onViewDetail, ..
           </span>
         ),
       },
-      {
-        title: "Chi tiết",
-        key: "detail",
-        width: 100,
-        align: "center",
-        fixed: "right" as const,
-        render: (record: OperationLog) => (
-          <Tooltip title="Xem chi tiết">
-            <Button size="small" type="primary" ghost onClick={() => onViewDetail?.(record)}>
-              Xem
-            </Button>
-          </Tooltip>
-        ),
-      },
     ],
     [],
   );
 
   return (
-    <TableColumnConfig
+    <TableColumnConfig onViewDetail={onViewDetail}
       columns={columns}
       itemName="bản ghi"
       tableKey="operation-log-table"

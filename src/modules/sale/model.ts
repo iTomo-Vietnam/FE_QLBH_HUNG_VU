@@ -1,15 +1,9 @@
 import { ApiRequestQuery } from "@/shared/interfaces/api";
 import { Order, OrderStatus, OrderType } from "@/modules/order/order.model";
-import { Partner } from "@/modules/partner/partner.model";
 
 export { OrderStatus, OrderType };
 
-export interface Sale extends Order {
-  partner: Partner | null;
-  creatorSnapshot?: any;
-  completer?: any;
-  completerSnapshot?: any;
-}
+export interface Sale extends Order {}
 
 export interface SaleQuery extends ApiRequestQuery {
   type?: string;
@@ -18,6 +12,7 @@ export interface SaleQuery extends ApiRequestQuery {
   customerIds?: string[];
   creatorIds?: string[];
   completerIds?: string[];
+  packerIds?: string[];
   shipperIds?: string[];
   productId?: string;
   productIds?: string[];
@@ -35,7 +30,8 @@ export interface SaleQuery extends ApiRequestQuery {
 }
 
 export const saleStatusMap: Record<OrderStatus, string> = {
-  [OrderStatus.DRAFT]: "Đơn tạm",
+  [OrderStatus.PENDING_PACKING]: "Chờ soạn",
+  [OrderStatus.DRAFT]: "Chờ thanh toán",
   [OrderStatus.COMPLETED]: "Đã HT",
   [OrderStatus.CANCELED]: "Đã hủy",
 };

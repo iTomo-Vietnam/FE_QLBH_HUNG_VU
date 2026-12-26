@@ -1,3 +1,4 @@
+import { CustomizeColumnButton } from "@/shared/components/table";
 import React, { useState } from "react";
 import { AddButton, Panel, SearchInput } from "@/shared/components";
 import { usePageState } from "@/shared/hooks/usePageState";
@@ -37,7 +38,13 @@ export const AttributePage: React.FC = () => {
       { page, size, keyword, sortBy, sortOrder, reload, type, showStatistics: true },
       () => pageAction.handleClose(),
     );
-  const { handleOpenAdd, handleOpenEdit, handleOpenDetail, handleDelete } = useAttributeHandlers({
+  const {
+    handleOpenAdd,
+    handleOpenEdit,
+    handleOpenDetail,
+    handleDelete,
+    handleTypeChange,
+  } = useAttributeHandlers({
     getById,
     create,
     update,
@@ -45,62 +52,47 @@ export const AttributePage: React.FC = () => {
     setOpen,
     setOpenDetail,
     setRowData,
+    setType,
+    setPage,
   });
-
-  const handleTypeChange = (nextType: AttributeType) => {
-    setType(nextType);
-    setPage(1);
-  };
-
   return (
-    <div className="flex flex-col w-full h-full gap-3">
-      <div className="flex items-start justify-between gap-3">
-        <div className="flex flex-col">
-          <h2 className="text-lg leading-4 font-bold text-blue-800">Danh mục</h2>
-          <p className="text-xs text-secondary">
-            Quản lý danh mục hàng hóa, đơn vị tính, hạng mục thu chi, nhóm đối tác
-          </p>
-        </div>
-      </div>
-      <div className="flex h-[calc(100%-44px)] w-full gap-3">
-        <AttributeSideBar activeType={type} onTypeChange={handleTypeChange} />
+    <div className="flex h-full w-full max-w-7xl mx-auto gap-3">
+      <AttributeSideBar activeType={type} onTypeChange={handleTypeChange} />
 
-        <div className="flex min-w-0 flex-1 flex-col gap-3">
-          <div className="flex items-center justify-between gap-3">
-            <h2 className="text-lg font-bold">{attributeTypeMap[type]}</h2>
-            <div className="flex items-center gap-3">
-              <SearchInput value={keyword} onSearch={pageAction.handleSearch} maxWidth={340} />
-              <AddButton onOpenAdd={handleOpenAdd} />
-            </div>
+      <div className="flex min-w-0 flex-1 flex-col gap-3">
+        <div className="flex items-center justify-between gap-3">
+          <h2 className="text-lg font-bold">{attributeTypeMap[type]}</h2>
+          <div className="flex items-center gap-3">
+            <SearchInput value={keyword} onSearch={pageAction.handleSearch} maxWidth={340} />
+            <CustomizeColumnButton tableKey={`attribute-${type}-table`} />
+            <AddButton onOpenAdd={handleOpenAdd} />
           </div>
-
-          <Panel className="p-1 h-[calc(100%-44px)] rounded-lg">
-            <AttributeTable
-              dataSource={data}
-              type={type}
-              loading={loading}
-              pagination={pagination}
-              setPage={setPage}
-              setSize={setSize}
-              onEdit={handleOpenEdit}
-              onViewDetail={handleOpenDetail}
-              onDelete={handleDelete}
-            />
-          </Panel>
         </div>
 
-        <AttributeAddUpdateModal
-          open={open}
-          editData={rowData}
-          type={type}
-          loading={creating || updating}
-          errors={errors}
-          onAdd={create}
-          onEdit={update}
-          onClose={() => pageAction.handleClose(false)}
-        />
-        <AttributeDetailModal open={openDetail} data={rowData} onClose={pageAction.handleClose} />
+        <Panel className="p-1 h-[calc(100%-44px)] rounded-lg">
+          <AttributeTable
+            dataSource={data}
+            type={type}
+            loading={loading}
+            pagination={pagination}
+            setPage={setPage}
+            setSize={setSize}
+            onViewDetail={handleOpenDetail}
+          />
+        </Panel>
       </div>
+
+      <AttributeAddUpdateModal
+        open={open}
+        editData={rowData}
+        type={type}
+        loading={creating || updating}
+        errors={errors}
+        onAdd={create}
+        onEdit={update}
+        onClose={() => pageAction.handleClose(false)}
+      />
+      <AttributeDetailModal onOpenUpdate={handleOpenEdit} onDelete={handleDelete} open={openDetail} data={rowData} onClose={pageAction.handleClose} />
     </div>
   );
 };

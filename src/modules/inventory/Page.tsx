@@ -1,20 +1,23 @@
 import { usePageState } from "@/shared/hooks/usePageState";
-import { useNavigate } from "react-router-dom";
 import { InventoryReport, InventoryTransactionRefType } from "./inventory.model";
 import { useInventoryReportStore } from "./inventory.store";
-import { SearchInput } from "@/shared/components";
+import { useInventoryReportHandlers } from "./inventory.handlers";
+import { CustomizeColumnButton, SearchInput } from "@/shared/components";
 import { DateRangeFilter } from "@/shared/components";
 import { Panel } from "@/shared/components";
 import { DetailInventoryReportModal, ReportTable } from "./components";
 import { checkSelection } from "@/shared/utils/common.util";
-import { PanelFilter } from "@/shared/components/filters";
+import { ButtonFilter } from "@/shared/components/filters";
 import { filterUses, rangerItems, sortItems } from "./filterItem";
 import { useState } from "react";
 import { SortOrder } from "@/shared/constants/enum";
-import { Tabs } from "antd";
+import { useGlobalData } from "@/shared/hooks/useGlobalData";
+import { StoreUncontrolledMultipleSelect } from "@/modules/store/components";
 
 export const InventoryPage: React.FC = () => {
-  const navigate = useNavigate();
+  const { getAvailableStores } = useGlobalData();
+  const availableStores = getAvailableStores("inventoryReport");
+  const [storeIds, setStoreIds] = useState<string[]>([]);
   const {
     isFilterActive,
     keyword,
@@ -38,7 +41,7 @@ export const InventoryPage: React.FC = () => {
     pageAction,
   } = usePageState<InventoryReport>({
     sortBy: "name",
-    sortOrder: SortOrder.DESC,
+    sortOrder: SortOrder.ASC,
     filterUses,
     size: 20,
   });
@@ -73,37 +76,47 @@ export const InventoryPage: React.FC = () => {
     isLockedTransaction: !rowData,
     productId: rowData?.id,
     refType,
+    ...(storeIds.length ? { storeIds } : {}),
     ...filter,
     ...ranger,
   });
 
-  const handleOpenDetailModal = (record: InventoryReport) => {
-    setRowData(record);
-    setOpenDetail(true);
-  };
+  const { handleOpenDetail } = useInventoryReportHandlers({ setOpenDetail, setRowData });
 
   return (
     <div className="flex gap-3 w-full h-full">
-      <PanelFilter
-        filterActive={isFilterActive}
-        sortItems={sortItems}
-        sortValue={{ sortBy, sortOrder }}
-        onSortChange={pageAction.handleSortChange}
-        rangerItems={rangerItems}
-        rangerValue={ranger}
-        onRangerChange={pageAction.handleRangerChange}
-        filterUses={filterUses}
-        onClearFilter={pageAction.resetFilter}
-      />
       <div className="flex flex-col h-full min-w-0 flex-1 gap-3">
         <div className="flex justify-between items-start gap-3">
-          <div className="flex items-center gap-3 flex-shrink-0">
+          <StoreUncontrolledMultipleSelect
+            value={storeIds}
+            options={availableStores}
+            onChange={(ids) => {
+              setStoreIds(ids);
+              setPageReport(1);
+            }}
+            placeholder="Tất cả chi nhánh"
+            className="!w-80"
+            maxTagCount="responsive"
+          />
+          <div className="flex items-center gap-3">
             <SearchInput value={keyword} onSearch={pageAction.handleSearch} maxWidth={480} />
             <DateRangeFilter
               startDate={startAt}
               endDate={endAt}
               onRangeChange={pageAction.handleDateRangerChange}
             />
+            <ButtonFilter
+              filterActive={isFilterActive}
+              sortItems={sortItems}
+              sortValue={{ sortBy, sortOrder }}
+              onSortChange={pageAction.handleSortChange}
+              rangerItems={rangerItems}
+              rangerValue={ranger}
+              onRangerChange={pageAction.handleRangerChange}
+              filterUses={filterUses}
+              onClearFilter={pageAction.resetFilter}
+            />
+            <CustomizeColumnButton tableKey="inventory-report-table" />
           </div>
         </div>
         <Panel>
@@ -118,7 +131,7 @@ export const InventoryPage: React.FC = () => {
               return {
                 onClick: () => {
                   if (record.isSummary || checkSelection()) return;
-                  handleOpenDetailModal(record);
+                  handleOpenDetail(record);
                 },
                 className: rowData?.id === record.id ? "selected-row" : "",
               };

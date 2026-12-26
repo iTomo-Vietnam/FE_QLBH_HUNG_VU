@@ -2,8 +2,8 @@ import React from "react";
 import { DeleteOutlined, HolderOutlined, InboxOutlined } from "@ant-design/icons";
 import { Button, Form, FormInstance, Input, Upload, UploadProps } from "antd";
 import { ReactSortable } from "react-sortablejs";
-import { AppSelect, InputMoney, QuantityStepper } from "@/shared/components";
-import { ProductAddSelect } from "@/modules/product/components/Select";
+import { AppSelect, InputMoney, QuantityStepper, StickyTableEmpty } from "@/shared/components";
+import { OrderProductSelect } from "@/modules/order/components/OrderProductSelect";
 import {
   Product,
   collectUnits,
@@ -11,10 +11,10 @@ import {
   getDefaultPurchaseUnit,
 } from "@/modules/product";
 import { ProductDetailButton } from "@/modules/product/components/ProductDetailButton";
-import { Purchase, PurchaseLine } from "../purchase.model";
+import { OrderType, Purchase, PurchaseLine } from "../purchase.model";
 import { getLineProduct } from "../purchase.util";
 import { randomId } from "@/shared/utils/common.util";
-import { useAutoResetItem, useGlobalData } from "@/shared/hooks";
+import { useGlobalData } from "@/shared/hooks";
 import { PurchaseFile } from "../purchase.file";
 import { formatMoney } from "@/shared/utils";
 import { Icon } from "@iconify/react";
@@ -31,7 +31,6 @@ const getCurrentCostPrice = (product: Product, storeId?: string, unitId?: string
 
 export const PurchaseReturnLineFormList: React.FC<Props> = ({ form, onImportFile }) => {
   const { currentStore } = useGlobalData();
-  const [defaultProduct, setDefaultProduct] = useAutoResetItem<Product>();
   const lines = Form.useWatch("returnLines", form) || [];
 
   const uploadProps: UploadProps = {
@@ -48,7 +47,6 @@ export const PurchaseReturnLineFormList: React.FC<Props> = ({ form, onImportFile
 
   const addProduct = (product?: Product | null) => {
     if (!product) return;
-    setDefaultProduct(product);
 
     const existingLineIndex = lines.findIndex(
       (line: PurchaseLine) => line.productId === product.id,
@@ -83,16 +81,12 @@ export const PurchaseReturnLineFormList: React.FC<Props> = ({ form, onImportFile
   return (
     <div className="flex h-full min-h-0 flex-1 flex-col">
       <div className="mb-2 flex items-center justify-between gap-3">
-        <div className="w-[650px]">
-          <ProductAddSelect
-            value={defaultProduct?.id}
-            className="w-[650px]"
-            placeholder="Tìm mã hoặc tên hàng để thêm"
-            onChangeData={addProduct}
-            showCostPrice
-            showStock
-          />
-        </div>
+        <OrderProductSelect
+          type={OrderType.PURCHASE_RETURN}
+          className="max-w-[650px] flex-1"
+          placeholder="Tìm mã hoặc tên hàng để thêm (F3)"
+          onSelect={addProduct}
+        />
         <Upload {...uploadProps}>
           <Button icon={<Icon icon="bytesize:import" />}>Thêm từ Excel</Button>
         </Upload>
@@ -252,7 +246,8 @@ export const PurchaseReturnLineFormList: React.FC<Props> = ({ form, onImportFile
                   }),
                   fields.length === 0 && (
                     <tr>
-                      <td colSpan={9} className="h-[280px] border-slate-200 p-6 dark:border-slate-700">
+                      <td colSpan={9} className="p-0">
+<StickyTableEmpty className="h-[280px] p-6">
                         <Dragger {...uploadProps} className="!border-0 !bg-transparent">
                           <p className="ant-upload-drag-icon">
                             <InboxOutlined className="text-4xl text-primary" />
@@ -273,6 +268,7 @@ export const PurchaseReturnLineFormList: React.FC<Props> = ({ form, onImportFile
                           </button>
                           <p className="mt-3 text-primary">Chọn file dữ liệu</p>
                         </Dragger>
+</StickyTableEmpty>
                       </td>
                     </tr>
                   ),

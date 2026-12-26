@@ -9,7 +9,7 @@ interface DataType extends Partial<InventoryReport> {
   key: string;
 }
 
-export const ReportTable: React.FC<ObjectTableProps> = ({
+export const ReportTable: React.FC<Omit<ObjectTableProps, "tableKey" | "itemName">> = ({
   dataSource,
   summaryData,
   pagination,

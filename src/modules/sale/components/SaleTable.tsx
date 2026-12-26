@@ -8,6 +8,7 @@ import { SaleStatusTag } from "./Tag";
 interface Props extends ObjectTableProps {
   onViewDetail?: (record: Sale) => void;
   isReturn?: boolean;
+  tableKey: string;
 }
 
 export const SaleTable: React.FC<Props> = ({ dataSource, summaryData, onViewDetail, ...rest }) => {
@@ -21,7 +22,6 @@ export const SaleTable: React.FC<Props> = ({ dataSource, summaryData, onViewDeta
       taxAmount: summaryData?.totalTaxAmount || 0,
       totalAmount: summaryData?.totalAmount || 0,
       paidAmount: summaryData?.totalPaidAmount || 0,
-      actualShippingFee: summaryData?.totalActualShippingFee || 0,
       isSummary: true,
     };
 
@@ -36,21 +36,7 @@ export const SaleTable: React.FC<Props> = ({ dataSource, summaryData, onViewDeta
         width: 100,
         fixed: "left",
         className: "font-mono",
-        render: (record) =>
-          record.isSummary ? (
-            <span className="font-semibold">{record.code}</span>
-          ) : (
-            <button
-              type="button"
-              className="font-mono text-blue-600 hover:underline"
-              onClick={(event) => {
-                event.stopPropagation();
-                onViewDetail?.(record);
-              }}
-            >
-              {record.code}
-            </button>
-          ),
+        render: (record) => record.code,
       },
       {
         title: "Ngày bán",
@@ -93,14 +79,6 @@ export const SaleTable: React.FC<Props> = ({ dataSource, summaryData, onViewDeta
         render: (value, record) => formatMoney(value),
       },
       {
-        title: "Phí vận chuyển",
-        dataIndex: "actualShippingFee",
-        key: "actualShippingFee",
-        width: 130,
-        align: "right",
-        render: (value) => formatMoney(value),
-      },
-      {
         title: "Tổng đơn",
         dataIndex: "totalAmount",
         key: "totalAmount",
@@ -117,16 +95,30 @@ export const SaleTable: React.FC<Props> = ({ dataSource, summaryData, onViewDeta
         render: (record: Sale) => formatMoney(Number(record.paidAmount || 0)),
       },
       {
+        title: "Người soạn",
+        key: "packer",
+        width: 150,
+        render: (record: Sale) =>
+          record.packedAt ? record.packer?.name || record.packerSnapshot?.name || "" : "",
+      },
+      {
+        title: "Thời gian soạn",
+        dataIndex: "packedAt",
+        key: "packedAt",
+        width: 150,
+        render: (value) => (value ? formatDateTimeDDMMYYYY(value) : ""),
+      },
+      {
         title: "Trạng thái",
         dataIndex: "status",
         key: "status",
-        width: 80,
+        width: 120,
         align: "center",
         fixed: "right",
         render: (value: OrderStatus) => <SaleStatusTag value={value} />,
       },
     ],
-    [onViewDetail],
+    [],
   );
 
   return (
@@ -136,7 +128,6 @@ export const SaleTable: React.FC<Props> = ({ dataSource, summaryData, onViewDeta
       columns={columns}
       itemName={"đơn bán"}
       hasStoreInfo
-      tableKey={"sale-table"}
       onViewDetail={onViewDetail}
       {...rest}
     />

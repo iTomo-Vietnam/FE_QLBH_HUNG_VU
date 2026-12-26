@@ -63,6 +63,7 @@ export interface DetailModalProps<T> {
   type?: string;
   onEdit?: (data: Partial<T>) => void;
   onOpenUpdate?: (data: T) => void;
+  onDelete?: (data: T) => void;
   onClose: () => void;
 }
 
@@ -224,10 +225,7 @@ export interface HandlersInput<T extends Entity> {
     | ((data: Partial<T>[], opts?: { onSuccess?: () => void }) => void);
 
   update?: (data: Partial<T>, opts?: { onSuccess?: () => void }) => void;
-  remove?: (
-    id: string | PayloadWithSubId,
-    opts?: { onSuccess?: () => void },
-  ) => void;
+  remove?: (id: string | PayloadWithSubId, opts?: { onSuccess?: () => void }) => void;
   cancel?: (id: string, reason?: string) => Promise<void>;
   getById?: (
     id: string | PayloadWithSubId,
@@ -246,8 +244,10 @@ export interface HandlersInput<T extends Entity> {
 // * === Filter Interface ===
 export type FilterKey =
   | "creatorIds"
-  | "completerIds"
   | "updaterIds"
+  | "completerIds"
+  | "exporterIds"
+  | "importerIds"
   | "userIds"
   | "supplierIds"
   | "customerIds"
@@ -257,8 +257,9 @@ export type FilterKey =
   | "supplierGroupIds"
   | "shipperGroupIds"
   | "fundIds"
+  | "fundType"
+  | "bankIds"
   | "orderIds"
-  | "itemIds"
   | "storeIds"
   | "roleIds"
   | "productIds"

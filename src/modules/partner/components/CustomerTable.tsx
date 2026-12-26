@@ -14,17 +14,7 @@ export const CustomerTable: React.FC<ObjectTableProps> = ({ onViewDetail, ...res
         key: "code",
         width: 130,
         fixed: "left",
-        render: (value: string, record: Partner) => (
-          <span
-            className="cursor-pointer font-mono text-blue-600 hover:underline"
-            onClick={(event) => {
-              event.stopPropagation();
-              onViewDetail?.(record);
-            }}
-          >
-            {value}
-          </span>
-        ),
+        render: (value: string) => value,
       },
       { title: "Tên khách hàng", dataIndex: "name", key: "name", width: 230 },
       {
@@ -78,7 +68,7 @@ export const CustomerTable: React.FC<ObjectTableProps> = ({ onViewDetail, ...res
       },
       { title: "Ghi chú", dataIndex: "note", key: "note", width: 220, hidden: true },
     ],
-    [onViewDetail],
+    [],
   );
 
   return (

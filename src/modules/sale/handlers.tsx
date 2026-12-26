@@ -10,6 +10,7 @@ import { OrderStatus } from "./model";
 import { Sale } from "./model";
 
 type Props = HandlersInput<Sale> & {
+  pack?: (id: string) => Promise<Sale | undefined>;
   complete?: (id: string) => Promise<void>;
   completeMany?: (ids: string[]) => Promise<void>;
   cancel?: (id: string, reason?: string) => Promise<void>;
@@ -25,6 +26,7 @@ export const useSaleHandlers = ({
   remove,
   removeMany,
   getById,
+  pack,
   complete,
   completeMany,
   cancel,
@@ -66,6 +68,9 @@ export const useSaleHandlers = ({
       setOpenDetail?.(true);
     });
   const handleOpenEdit = update ? (record: Sale) => withDetails(record, openPos) : undefined;
+  const handlePack = pack
+    ? (record: Sale) => navigate(privateRoutesName.salePacking.replace(":id", record.id))
+    : undefined;
   const handleCopy = create
     ? (record: Sale) =>
         withDetails(record, (data) => {
@@ -88,6 +93,10 @@ export const useSaleHandlers = ({
             updatedAt: _updatedAt,
             deleterId: _deleterId,
             deleterSnapshot: _deleterSnapshot,
+            packerId: _packerId,
+            packer: _packer,
+            packerSnapshot: _packerSnapshot,
+            packedAt: _packedAt,
             _actions: _actions,
             lines,
             returnLines: _returnLines,
@@ -113,8 +122,7 @@ export const useSaleHandlers = ({
                 refOrder: null,
                 lines: (lines || []).map((line) => ({
                   ...line,
-                  id: undefined,
-                  tempId: randomId(),
+                  id: randomId(),
                   orderId: null,
                   returnOrderId: null,
                   refOrderLineId: null,
@@ -145,7 +153,13 @@ export const useSaleHandlers = ({
           okText: "Xóa",
           okButtonProps: { danger: true },
           cancelText: "Hủy",
-          onOk: () => remove(record.id, { onSuccess: () => removeCachedOrder(record.id) }),
+          onOk: () => remove(record.id, {
+            onSuccess: () => {
+              removeCachedOrder(record.id);
+              setOpenDetail?.(false);
+              setRowData(undefined);
+            },
+          }),
         });
       }
     : undefined;
@@ -160,7 +174,11 @@ export const useSaleHandlers = ({
             okText: "Hủy đơn",
             okButtonProps: { danger: true },
             cancelText: "Đóng",
-            onOk: () => cancel(data.id).then(() => removeCachedOrder(data.id)),
+            onOk: () =>
+              cancel(data.id).then(() => {
+                removeCachedOrder(data.id);
+                handleOpenDetail(data);
+              }),
           }),
         );
       }
@@ -175,7 +193,11 @@ export const useSaleHandlers = ({
             content: `Bạn có chắc muốn hoàn thành đơn ${data.code}?`,
             okText: "Hoàn thành",
             cancelText: "Đóng",
-            onOk: () => complete(data.id),
+            onOk: () =>
+              complete(data.id).then(() => {
+                removeCachedOrder(data.id);
+                handleOpenDetail(data);
+              }),
           }),
         );
       }
@@ -213,9 +235,12 @@ export const useSaleHandlers = ({
       okButtonProps: { danger: true },
       cancelText: "Hủy",
       onOk: () =>
-        removeMany(eligible.map((record) => record.id), {
-          onSuccess: () => eligible.forEach((record) => removeCachedOrder(record.id)),
-        }),
+        removeMany(
+          eligible.map((record) => record.id),
+          {
+            onSuccess: () => eligible.forEach((record) => removeCachedOrder(record.id)),
+          },
+        ),
     });
   };
 
@@ -250,6 +275,7 @@ export const useSaleHandlers = ({
     handleOpenAdd,
     handleOpenDetail,
     handleOpenEdit,
+    handlePack,
     handleCopy,
     handleDelete,
     handleComplete,

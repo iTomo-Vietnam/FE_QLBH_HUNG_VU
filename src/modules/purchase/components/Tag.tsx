@@ -8,6 +8,7 @@ import { tagSizeStyleMap, tagStyle } from "@/shared/constants/ui";
 import { TagStyleValue, TagVariant } from "@/shared/interfaces/common";
 
 const styleMap: Record<PurchaseStatus, TagStyleValue> = {
+  [PurchaseStatus.PENDING_PACKING]: tagStyle("orange"),
   [PurchaseStatus.DRAFT]: tagStyle("emerald"),
   [PurchaseStatus.COMPLETED]: tagStyle("blue"),
   [PurchaseStatus.CANCELED]: tagStyle("gray"),

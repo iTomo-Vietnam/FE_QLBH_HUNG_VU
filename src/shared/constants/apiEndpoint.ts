@@ -23,6 +23,73 @@ export const apiEndpoint = {
     production: "/dashboard/production",
     inventory: "/dashboard/inventory",
   },
+  analysis: {
+    saleOverviewMetrics: "/analysis/sale/overview/metrics",
+    saleBusinessIndicator: "/analysis/sale/overview/business-indicator",
+    saleTopProductGroups: "/analysis/sale/overview/top-product-groups",
+    saleTopProducts: "/analysis/sale/overview/top-products",
+    saleTopCustomerGroups: "/analysis/sale/overview/top-customer-groups",
+    saleProfitMetrics: "/analysis/sale/profit/metrics",
+    saleProfitCostStructure: "/analysis/sale/profit/cost-structure",
+    saleProfitEffectiveness: "/analysis/sale/profit/effectiveness",
+
+    productOverview: "/analysis/product/overview",
+
+    productMetrics: "/analysis/product/overview/metrics",
+
+    topProducts: "/analysis/product/overview/top-products", // Top 10 products
+    topCategories: "/analysis/product/overview/top-categories", // Top 10 categories
+
+    productInventory: "/analysis/product/inventory",
+    productClassification: "/analysis/product/classification",
+    customerOverview: "/analysis/customer/overview",
+    customerClassification: "/analysis/customer/classification",
+    receivable: "/analysis/effectiveness/receivable",
+
+    // TODO: API mới
+    sale: {
+      overview: {
+        metrics: "/analysis/sale/overview/metrics",
+        businessIndicator: "/analysis/sale/overview/business-indicator",
+        topStores: "/analysis/sale/overview/top-stores",
+        topProducts: "/analysis/sale/overview/top-products",
+        topProductGroups: "/analysis/sale/overview/top-product-groups",
+        topCustomerGroups: "/analysis/sale/overview/top-customer-groups",
+      },
+      profit: {
+        metrics: "/analysis/sale/profit/metrics",
+        costStructure: "/analysis/sale/profit/cost-structure",
+        effectiveness: "/analysis/sale/profit/effectiveness",
+      },
+    },
+
+    product: {
+      overview: {
+        metrics: "/analysis/product/overview/metrics",
+        topProducts: "/analysis/product/overview/top-products",
+        topGroup: "/analysis/product/overview/top-group",
+      },
+      inventory: {
+        metrics: "/analysis/product/inventory/metrics",
+        topProducts: "/analysis/product/inventory/top-products",
+        topGroup: "/analysis/product/inventory/top-group",
+      },
+    },
+
+    customer: {
+      overview: {
+        metrics: "/analysis/customer/overview/metrics",
+        flow: "/analysis/customer/overview/flowby-date",
+        revenue: "/analysis/customer/overview/revenue",
+      },
+      debt: {
+        metrics: "/analysis/customer/debt/metrics",
+        fluctuation: "/analysis/customer/debt/fluctuation",
+        statisticsByDays: "/analysis/customer/debt/statistics-by-days",
+        topCustomers: "/analysis/customer/debt/top-customers",
+      },
+    },
+  },
   organization: {
     base: "/organization",
     first: "/organization/first",
@@ -58,6 +125,7 @@ export const apiEndpoint = {
     resendOtp: "/auth/resend-otp",
     resetPassword: "/auth/reset-password",
     notification: { base: "/auth/notifications", all: "/auth/notifications/all" },
+    deviceToken: "/auth/device-token",
     setting: "/auth/settings",
   },
   role: { base: "/role" },
@@ -124,6 +192,8 @@ export const apiEndpoint = {
     history: "/order/history",
     cancel: "/sale/:id/cancel",
     complete: "/sale/:id/complete",
+    packers: "/sale/packers",
+    pack: "/sale/:id/pack",
   },
   purchase: {
     base: "/purchase",
@@ -196,7 +266,8 @@ export const apiEndpoint = {
   },
   fundAdjustment: { base: "/fund-adjustment" },
   fundTransfer: { base: "/fund-transfer" },
-  fundBalanceReport: { base: "/fund-balance/report" },
+  fundBalanceReport: { base: "/reports/fund" },
+  reportDashboard: "/reports/dashboard",
   fundBalance: {
     report: "/fund-balance/report",
     transaction: "/fund-balance/transaction",
@@ -204,6 +275,12 @@ export const apiEndpoint = {
     transfer: "/fund-balance/transfer",
   },
   incomeExpense: { base: "/income-expense" },
+  transferNote: { base: "/transfer-note" },
+  dailyReport: {
+    base: "/daily-report",
+    current: "/daily-report/current",
+    cancel: "/daily-report/:id/cancel",
+  },
   invoice: { base: "/invoice", line: "/invoice/:invoiceId/line" },
   paymentRequest: {
     base: "/payment-request",

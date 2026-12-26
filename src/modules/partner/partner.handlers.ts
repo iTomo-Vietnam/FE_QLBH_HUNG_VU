@@ -1,4 +1,4 @@
-import { App, Form } from "antd";
+import { App } from "antd";
 import { Partner } from "./partner.model";
 import { HandlersInput } from "@/shared/interfaces/common";
 
@@ -12,29 +12,17 @@ export function usePartnerHandlers({
   setRowData,
 }: HandlersInput<Partner>) {
   const { modal } = App.useApp();
-  const [form] = Form.useForm<any>();
-
   const handleOpenDetail = (record: Partner) => {
-    if (!!getById) {
-      getById(record.id, {
-        onSuccess: (data) => {
-          if (!data) return;
-          setRowData(data);
-          if (setOpenDetail) {
-            setOpenDetail(true);
-          } else {
-            setOpen?.(true);
-          }
-        },
-      });
-    } else {
-      setRowData(record);
-      if (setOpenDetail) {
-        setOpenDetail(true);
-      } else {
-        setOpen?.(true);
-      }
-    }
+    const open = (data?: Partner | null) => {
+      if (!data) return;
+      setRowData(data);
+      if (setOpenDetail) setOpenDetail(true);
+      else setOpen?.(true);
+    };
+
+    if (getById) {
+      getById(record.id, { onSuccess: open });
+    } else open(record);
   };
 
   const handleOpenAdd = create
@@ -55,6 +43,7 @@ export function usePartnerHandlers({
         });
       }
     : undefined;
+
   const handleDelete = remove
     ? (record: Partner) => {
         modal.confirm({
@@ -64,7 +53,12 @@ export function usePartnerHandlers({
           okText: "Xóa",
           okButtonProps: { danger: true },
           cancelText: "Hủy",
-          onOk: () => remove(record.id),
+          onOk: () => remove(record.id, {
+            onSuccess: () => {
+              setOpenDetail?.(false);
+              setRowData(undefined);
+            },
+          }),
         });
       }
     : undefined;

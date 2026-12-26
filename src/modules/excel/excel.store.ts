@@ -101,7 +101,10 @@ export const useExcelStore = () => {
     ImportOptions
   >({
     mutationFn: async (data: ImportOptions) => {
-      return await postData<ImportJobResponse>(apiEndpoint.excel.import, data);
+      return await postData<ImportJobResponse>(apiEndpoint.excel.import, {
+        ...data,
+        hostUrl: HOST_URL,
+      });
     },
   });
 
@@ -137,7 +140,11 @@ export const useExcelStore = () => {
           "YYYY-MM-DD_HH-mm",
         )}.xlsx`;
 
-      const blob = await postBlob(apiEndpoint.excel.download, options);
+      const blob = await postBlob(apiEndpoint.excel.download, {
+        ...options,
+        // BE dùng để tạo link ảnh đầy đủ trong file.
+        hostUrl: HOST_URL,
+      });
 
       const blobUrl = window.URL.createObjectURL(blob);
       const link = document.createElement("a");

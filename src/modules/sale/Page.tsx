@@ -2,7 +2,7 @@ import React, { useMemo, useState } from "react";
 import { Button, Dropdown } from "antd";
 import { useNavigate } from "react-router-dom";
 import { AddButton, Panel, SearchInput } from "@/shared/components";
-import { PanelFilter } from "@/shared/components/filters";
+import { ButtonFilter } from "@/shared/components/filters";
 import { usePageState } from "@/shared/hooks/usePageState";
 import { useGlobalData } from "@/shared/hooks/useGlobalData";
 import { SortOrder } from "@/shared/constants/enum";
@@ -15,6 +15,7 @@ import { SaleTable } from "./components/SaleTable";
 import { SaleDetailModal } from "./components/SaleDetailModal";
 import { SaleA4PrintDocument } from "./components/SaleA4Print";
 import { usePrintHtml } from "@/shared/hooks/usePrintHtml";
+import { useNotificationDetailNavigation } from "@/shared/hooks/useNotificationDetailNavigation";
 import {
   CheckCircleIcon,
   EllipsisHorizontalIcon,
@@ -23,14 +24,15 @@ import {
   TrashIcon,
   XMarkIcon,
 } from "@heroicons/react/24/outline";
+import { CustomizeColumnButton } from "@/shared/components/table/CustomizeColumnButton";
+
+const TABLE_KEY = "sale-table";
+const DEFAULT_STATUSES = [OrderStatus.PENDING_PACKING, OrderStatus.DRAFT, OrderStatus.COMPLETED];
 
 const SalePage: React.FC = () => {
-  const { currentStore } = useGlobalData();
+  const { getAvailableStores } = useGlobalData();
   const navigate = useNavigate();
-  const [statusValues, setStatusValues] = useState<OrderStatus[]>([
-    OrderStatus.DRAFT,
-    OrderStatus.COMPLETED,
-  ]);
+  const [statusValues, setStatusValues] = useState<OrderStatus[]>(DEFAULT_STATUSES);
   const [selectedRowKeys, setSelectedRowKeys] = useState<React.Key[]>([]);
   const { contentRef, printData, handlePrint: printSales } = usePrintHtml<Sale[]>();
   const state = usePageState<Sale>({ sortBy: "orderAt", sortOrder: SortOrder.DESC, filterUses });
@@ -42,6 +44,7 @@ const SalePage: React.FC = () => {
     sortOrder: state.sortOrder,
     reload: state.reload,
     statuses: statusValues,
+    storeIds: state.storeIds,
     ...state.filter,
     ...state.ranger,
   });
@@ -52,6 +55,7 @@ const SalePage: React.FC = () => {
     removeMany: store.removeMany,
     getById: store.getById,
     getAll: store.getAll,
+    pack: store.pack,
     complete: store.complete,
     completeMany: store.completeMany,
     cancel: store.cancel,
@@ -61,6 +65,7 @@ const SalePage: React.FC = () => {
     setOpenDetail: state.setOpenDetail,
     setRowData: state.setRowData,
   });
+  useNotificationDetailNavigation<Sale>(handlers.handleOpenDetail);
 
   const selectedRecords = useMemo(
     () => store.data.filter((record) => selectedRowKeys.includes(record.id)),
@@ -98,36 +103,6 @@ const SalePage: React.FC = () => {
 
   return (
     <div className="flex h-full w-full gap-3" aria-label="Đơn bán hàng">
-      <PanelFilter
-        filterActive={
-          state.isFilterActive ||
-          statusValues.length !== 2 ||
-          !statusValues.includes(OrderStatus.DRAFT) ||
-          !statusValues.includes(OrderStatus.COMPLETED)
-        }
-        sortItems={sortItems}
-        sortValue={{ sortBy: state.sortBy, sortOrder: state.sortOrder }}
-        onSortChange={state.pageAction.handleSortChange}
-        rangerItems={rangerItems}
-        rangerValue={state.ranger}
-        onRangerChange={state.pageAction.handleRangerChange}
-        filterUses={filterUses}
-        onClearFilter={() => {
-          state.pageAction.resetFilter();
-          setStatusValues([OrderStatus.DRAFT, OrderStatus.COMPLETED]);
-        }}
-        enumFilters={[
-          {
-            label: "Trạng thái",
-            items: saleStatusItems,
-            value: statusValues,
-            onChange: (values) => {
-              setStatusValues(values as OrderStatus[]);
-              state.setPage(1);
-            },
-          },
-        ]}
-      />
       <div className="flex min-w-0 flex-1 flex-col gap-3">
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-center gap-3">
@@ -165,11 +140,45 @@ const SalePage: React.FC = () => {
                 </Button>
               </Dropdown>
             )}
+            <ButtonFilter
+              filterActive={
+                state.isFilterActive ||
+                statusValues.length !== DEFAULT_STATUSES.length ||
+                !DEFAULT_STATUSES.every((status) => statusValues.includes(status))
+              }
+              storeIds={state.storeIds}
+              availableStores={getAvailableStores("sale")}
+              onStoreIdsChange={state.pageAction.handleSetStoreIds}
+              sortItems={sortItems}
+              sortValue={{ sortBy: state.sortBy, sortOrder: state.sortOrder }}
+              onSortChange={state.pageAction.handleSortChange}
+              rangerItems={rangerItems}
+              rangerValue={state.ranger}
+              onRangerChange={state.pageAction.handleRangerChange}
+              filterUses={filterUses}
+              onClearFilter={() => {
+                state.pageAction.resetFilter();
+                setStatusValues(DEFAULT_STATUSES);
+              }}
+              enumFilters={[
+                {
+                  label: "Trạng thái",
+                  items: saleStatusItems,
+                  value: statusValues,
+                  onChange: (values: string[]) => {
+                    setStatusValues(values as OrderStatus[]);
+                    state.setPage(1);
+                  },
+                },
+              ]}
+            />
+            <CustomizeColumnButton tableKey={TABLE_KEY} />
             <AddButton title="Thêm đơn bán" onOpenAdd={handlers.handleOpenAdd} />
           </div>
         </div>
         <Panel className="min-w-0 flex-1">
           <SaleTable
+            tableKey={TABLE_KEY}
             dataSource={store.data}
             loading={store.loading}
             pagination={store.pagination}
@@ -177,12 +186,6 @@ const SalePage: React.FC = () => {
             setPage={state.setPage}
             setSize={state.setSize}
             onViewDetail={handlers.handleOpenDetail}
-            onEdit={handlers.handleOpenEdit}
-            onCopy={handlers.handleCopy}
-            onDelete={handlers.handleDelete}
-            onComplete={handlers.handleComplete}
-            onCancel={handlers.handleCancel}
-            onPrint={handlers.handlePrint}
             rowSelection={{
               selectedRowKeys,
               onChange: (keys) => setSelectedRowKeys(keys.filter((key) => key !== "summary")),
@@ -199,6 +202,7 @@ const SalePage: React.FC = () => {
         onOpenUpdate={handlers.handleEditFromDetail}
         onCopy={handlers.handleCopy}
         onDelete={handlers.handleDelete}
+        onPack={handlers.handlePack}
         onComplete={handlers.handleComplete}
         onCancel={handlers.handleCancel}
         onCreateReturn={() =>
@@ -206,6 +210,7 @@ const SalePage: React.FC = () => {
             state: { openSourcePicker: true },
           })
         }
+        onPrint={handlers.handlePrint}
       />
       <div className="pointer-events-none fixed left-[-100000px] top-0" aria-hidden="true">
         <div ref={contentRef}>{printData && <SaleA4PrintDocument data={printData} />}</div>

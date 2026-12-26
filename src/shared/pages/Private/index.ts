@@ -1,5 +1,5 @@
 import { DashboardPage } from "@/modules/dashboard";
-import { SalePage } from "@/modules/sale";
+import { SalePage, SalePackingPage } from "@/modules/sale";
 import { SaleReturnPage } from "@/modules/saleReturn";
 import { FundAdjustmentPage } from "@/modules/fundAdjustment";
 import { FundPage } from "@/modules/fund";
@@ -21,11 +21,15 @@ import { InternalExportPage } from "@/modules/internalExport";
 import { DebtAdjustmentPage } from "@/modules/debtAdjustment";
 import { VatDebtAdjustmentPage } from "@/modules/vatDebtAdjustment";
 import { OperationLogPage } from "@/modules/operationLog";
+import { AnalysisPage } from "@/modules/analysis";
+import { TransferNotePage } from "@/modules/transferNote";
+import { DailyReportPage } from "@/modules/dailyReport";
 
 export const desktopPage = {
   DashboardPage,
   PosPage,
   SalePage,
+  SalePackingPage,
   SaleReturnPage,
   ProductPage,
   InventoryPage,
@@ -50,4 +54,7 @@ export const desktopPage = {
   VatDebtAdjustmentPage,
   ComingSoonPage,
   OperationLogPage,
+  AnalysisPage,
+  TransferNotePage,
+  DailyReportPage,
 };

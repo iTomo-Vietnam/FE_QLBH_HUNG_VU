@@ -2,8 +2,8 @@ import React from "react";
 import { DeleteOutlined, HolderOutlined, InboxOutlined, UploadOutlined } from "@ant-design/icons";
 import { Button, Form, FormInstance, Input, Select, Upload, UploadProps } from "antd";
 import { ReactSortable } from "react-sortablejs";
-import { AppSelect, InputMoney, QuantityStepper } from "@/shared/components";
-import { ProductAddSelect } from "@/modules/product/components/Select";
+import { AppSelect, InputMoney, QuantityStepper, StickyTableEmpty } from "@/shared/components";
+import { OrderProductSelect } from "@/modules/order/components/OrderProductSelect";
 import {
   Product,
   collectUnits,
@@ -11,10 +11,10 @@ import {
   getDefaultPurchaseUnit,
 } from "@/modules/product";
 import { ProductDetailButton } from "@/modules/product/components/ProductDetailButton";
-import { Purchase, PurchaseLine } from "../purchase.model";
+import { OrderType, Purchase, PurchaseLine } from "../purchase.model";
 import { getLineProduct } from "../purchase.util";
 import { randomId } from "@/shared/utils/common.util";
-import { useAutoResetItem, useGlobalData } from "@/shared/hooks";
+import { useGlobalData } from "@/shared/hooks";
 import { PurchaseFile } from "../purchase.file";
 import { formatMoney } from "@/shared/utils";
 import { Icon } from "@iconify/react";
@@ -33,7 +33,6 @@ export const PurchaseLineFormList: React.FC<Props> = ({
   lineFieldName = "lines",
 }) => {
   const { currentStore } = useGlobalData();
-  const [defaultProduct, setDefaultProduct] = useAutoResetItem<Product>();
   const lines = Form.useWatch(lineFieldName, form) || [];
 
   const uploadProps: UploadProps = {
@@ -50,7 +49,6 @@ export const PurchaseLineFormList: React.FC<Props> = ({
 
   const addProduct = (product?: Product | null) => {
     if (!product) return;
-    setDefaultProduct(product);
 
     const existingLineIndex = lines.findIndex(
       (line: PurchaseLine) => line.productId === product.id,
@@ -86,16 +84,12 @@ export const PurchaseLineFormList: React.FC<Props> = ({
   return (
     <div className="flex h-full min-h-0 flex-1 flex-col">
       <div className="mb-2 flex items-center justify-between gap-3">
-        <div className="w-[650px]">
-          <ProductAddSelect
-            value={defaultProduct?.id}
-            className="w-[650px]"
-            placeholder="Tìm mã hoặc tên hàng để thêm"
-            onChangeData={addProduct}
-            showCostPrice
-            showStock
-          />
-        </div>
+        <OrderProductSelect
+          type={OrderType.PURCHASE}
+          className="max-w-[650px] flex-1"
+          placeholder="Tìm mã hoặc tên hàng để thêm (F3)"
+          onSelect={addProduct}
+        />
         <Upload {...uploadProps}>
           <Button icon={<Icon icon={"bytesize:import"} />}>Thêm từ Excel</Button>
         </Upload>
@@ -238,30 +232,31 @@ export const PurchaseLineFormList: React.FC<Props> = ({
 
                   fields.length === 0 && (
                     <tr>
-                      <td
-                        colSpan={8}
-                        className="h-[280px] border-slate-200 dark:border-slate-700 p-6"
-                      >
-                        <Dragger {...uploadProps} className="!border-0 !bg-transparent">
-                          <p className="ant-upload-drag-icon">
-                            <InboxOutlined className="text-4xl text-primary" />
-                          </p>
-                          <p className="font-semibold text-gray-800">Thêm sản phẩm từ file Excel</p>
-                          <p className="text-sm text-slate-500">
-                            Kéo thả file Excel vào đây hoặc chọn file dữ liệu
-                          </p>
-                          <button
-                            type="button"
-                            className="text-blue-500 hover:text-blue-700"
-                            onClick={(event) => {
-                              event.stopPropagation();
-                              void PurchaseFile.downloadTemplate();
-                            }}
-                          >
-                            Tải biểu mẫu
-                          </button>
-                          <p className="mt-3 text-primary">Chọn file dữ liệu</p>
-                        </Dragger>
+                      <td colSpan={8} className="p-0">
+                        <StickyTableEmpty className="h-[280px] p-6">
+                          <Dragger {...uploadProps} className="!border-0 !bg-transparent">
+                            <p className="ant-upload-drag-icon">
+                              <InboxOutlined className="text-4xl text-primary" />
+                            </p>
+                            <p className="font-semibold text-gray-800">
+                              Thêm sản phẩm từ file Excel
+                            </p>
+                            <p className="text-sm text-slate-500">
+                              Kéo thả file Excel vào đây hoặc chọn file dữ liệu
+                            </p>
+                            <button
+                              type="button"
+                              className="text-blue-500 hover:text-blue-700"
+                              onClick={(event) => {
+                                event.stopPropagation();
+                                void PurchaseFile.downloadTemplate();
+                              }}
+                            >
+                              Tải biểu mẫu
+                            </button>
+                            <p className="mt-3 text-primary">Chọn file dữ liệu</p>
+                          </Dragger>
+                        </StickyTableEmpty>
                       </td>
                     </tr>
                   ),

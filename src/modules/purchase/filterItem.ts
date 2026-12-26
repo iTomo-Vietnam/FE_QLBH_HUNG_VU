@@ -14,4 +14,4 @@ export const rangerItems: RangerItem[] = [
   { label: "Tổng đơn", key: "totalAmount" },
 ];
 
-export const filterUses: FilterKey[] = ["supplierIds", "creatorIds", "completerIds"];
+export const filterUses: FilterKey[] = ["supplierIds", "fundIds", "creatorIds", "completerIds"];

@@ -3,17 +3,18 @@ import type { RefObject } from "react";
 
 import type { Product } from "@/modules/product/product.model";
 import { ProductGrid } from "@/modules/product/components";
-import { FundType } from "@/modules/fund/fund.model";
-import type { CachedOrder, PosOrderType } from "@/shared/stores/orderCache.slice";
+import type { CachedOrder, PaymentMode, PosOrderType } from "@/shared/stores/orderCache.slice";
+import { calculateLineVat } from "../lineVat";
 import { OrderType } from "../order.model";
 import { OrderProductSelect } from "./OrderProductSelect";
 import { OrderLineTable, PosLine } from "./OrderLineTable";
-import { PosInvoiceInfo, PosPayment, PosTotals } from "./PosInvoiceInfo";
+import { PosAction, PosInvoiceInfo, PosPayment, PosTotals } from "./PosInvoiceInfo";
 import { SaleReturnInvoiceInfo } from "./SaleReturnInvoiceInfo";
 
 interface Props {
   type: PosOrderType;
   activeOrder: CachedOrder;
+  storeId: string;
   isSaleReturn: boolean;
   isReadOnlyReturn: boolean;
   returnLines: PosLine[];
@@ -37,15 +38,19 @@ interface Props {
   updateActive: (values: Partial<CachedOrder>) => void;
   updateLines: (lines: PosLine[]) => void;
   updateExchangeLines: (lines: PosLine[]) => void;
-  updatePayment: (values: Record<string, unknown>) => void;
-  changePaymentMode: (mode: FundType) => void;
-  onSubmit: (print?: boolean) => void;
+  updatePayment: (values: Record<string, unknown>, index?: number) => void;
+  payments: PosPayment[];
+  changePaymentMode: (mode: PaymentMode) => void;
+  onAction: (action: PosAction) => void;
+  canPack: boolean;
+  canPay: boolean;
   loading: boolean;
 }
 
 export const PosContent = ({
   type,
   activeOrder,
+  storeId,
   isSaleReturn,
   isReadOnlyReturn,
   returnLines,
@@ -55,6 +60,7 @@ export const PosContent = ({
   returnTotals,
   exchangeTotals,
   payment,
+  payments,
   productLoading,
   products,
   customerSelectRef,
@@ -71,7 +77,9 @@ export const PosContent = ({
   updateExchangeLines,
   updatePayment,
   changePaymentMode,
-  onSubmit,
+  onAction,
+  canPack,
+  canPay,
   loading,
 }: Props) => (
   <div className="flex min-h-0 flex-1">
@@ -81,6 +89,15 @@ export const PosContent = ({
           <section className="flex min-h-0 flex-1 flex-col bg-[#f5f5f5]">
             <OrderLineTable
               lines={returnLines}
+              lineAmounts={
+                activeOrder.vatMode === "line"
+                  ? calculateLineVat(
+                      returnLines,
+                      activeOrder.returnDiscountType,
+                      activeOrder.returnDiscountValue,
+                    ).amounts
+                  : undefined
+              }
               minQuantity={0}
               maxQuantity={(line) =>
                 line.maxReturnQuantity === undefined ? undefined : Number(line.maxReturnQuantity)
@@ -114,6 +131,7 @@ export const PosContent = ({
             )}
             <OrderLineTable
               lines={exchangeLines}
+              storeId={storeId}
               readOnly={isReadOnlyReturn}
               onQuantityChange={onExchangeQuantityChange}
               onUnitChange={onExchangeUnitChange}
@@ -144,6 +162,15 @@ export const PosContent = ({
       ) : (
         <OrderLineTable
           lines={lines}
+          storeId={storeId}
+          lineAmounts={
+            activeOrder.vatMode === "line"
+              ? calculateLineVat(lines, activeOrder.discountType, activeOrder.discountValue).amounts
+              : undefined
+          }
+          onTaxRateChange={(id, taxRate) =>
+            updateLines(lines.map((line) => (line.id === id ? { ...line, taxRate } : line)))
+          }
           onQuantityChange={onQuantityChange}
           onUnitChange={onUnitChange}
           onUnitPriceChange={onUnitPriceChange}
@@ -153,8 +180,8 @@ export const PosContent = ({
           onRemove={(id) => onQuantityChange(id, 0)}
         />
       )}
-      <div className="flex shrink-0 items-center gap-2 border-t border-dashed border-gray-300 bg-[#f3f7f4] p-2 text-xs text-gray-500">
-        <span>✎</span>
+      <div className="flex shrink-0 items-start gap-2 border-t border-dashed border-gray-300 bg-[#f3f7f4] p-2 text-xs text-gray-500">
+        <span className="leading-6">✎</span>
         <Input.TextArea
           autoSize={{ minRows: 2, maxRows: 3 }}
           value={String(activeOrder.note || "")}
@@ -177,8 +204,9 @@ export const PosContent = ({
         customerSelectRef={customerSelectRef}
         updateActive={updateActive}
         updatePayment={updatePayment}
+        payments={payments}
         changePaymentMode={changePaymentMode}
-        onSubmit={onSubmit}
+        onAction={onAction}
         loading={loading}
         readOnly={isReadOnlyReturn}
       />
@@ -191,8 +219,11 @@ export const PosContent = ({
         customerSelectRef={customerSelectRef}
         updateActive={updateActive}
         updatePayment={updatePayment}
+        payments={payments}
         changePaymentMode={changePaymentMode}
-        onSubmit={onSubmit}
+        onAction={onAction}
+        canPack={canPack}
+        canPay={canPay}
         loading={loading}
       />
     )}

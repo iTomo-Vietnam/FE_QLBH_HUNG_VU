@@ -1,3 +1,4 @@
+import { StickyTableEmpty } from "./StickyTableEmpty";
 import React, { useMemo } from "react";
 import { Empty } from "antd";
 import { EmptyCell } from "./TableCell";
@@ -419,9 +420,9 @@ export const DataTable = <T extends Record<string, any>>({
           {dataSource.length === 0 ? (
             <tr>
               <td colSpan={resolvedColumns.length}>
-                <div className="h-32 flex items-center justify-center">
+                <StickyTableEmpty className="h-32 flex items-center justify-center">
                   <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={emptyText} />
-                </div>
+                </StickyTableEmpty>
               </td>
             </tr>
           ) : (

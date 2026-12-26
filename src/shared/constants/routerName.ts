@@ -24,6 +24,7 @@ export const privateRoutesName = {
 
   // TODO: Bán hàng
   sale: "/sales",
+  salePacking: "/sales/packing/:id",
   saleReturn: "/sales-returns",
 
   // TODO: Hàng hóa
@@ -42,6 +43,8 @@ export const privateRoutesName = {
 
   // TODO: Sổ quỹ
   incomeExpense: "/income-expenses",
+  transferNote: "/transfer-notes",
+  dailyReport: "/daily-reports",
 
   // TODO: Kế toán
   fund: "/funds",
@@ -51,10 +54,16 @@ export const privateRoutesName = {
   vatAdjustment: "/vat-adjustments",
 
   // TODO: Phân tích
-  analysis: {},
+  analysis: {
+    base: "/analysis/:section",
+    sale: "/analysis/sale",
+    product: "/analysis/product",
+    customer: "/analysis/customer",
+    effectiveness: "/analysis/effectiveness",
+  },
 
   // TODO: Báo cáo
-  report: {},
+  report: { base: "/reports" },
 
   // TODO: Thiết lập
   setup: {
@@ -70,6 +79,17 @@ export const privateRoutesName = {
   setting: "/setting",
 };
 
+export const reportMenu = [
+  { key: "sale", label: "Bán hàng", module: "reports" },
+  { key: "product", label: "Hàng hóa", module: "reports" },
+  { key: "customer", label: "Khách hàng", module: "reports" },
+  { key: "supplier", label: "Nhà cung cấp", module: "reports" },
+  { key: "receivable", label: "Nợ phải thu", module: "debtReport" },
+  { key: "payable", label: "Nợ phải trả", module: "debtReport" },
+  { key: "inventory", label: "Tồn kho", module: "inventoryReport" },
+  { key: "fund", label: "Số dư quỹ", module: "fundReport" },
+] as const;
+
 export interface RouteTitleMap {
   [key: string]: {
     path: string;
@@ -79,6 +99,11 @@ export interface RouteTitleMap {
 }
 
 export const routeTitleMap: RouteTitleMap = {
+  ...Object.fromEntries(reportMenu.map(({ key, label }) => [`report-${key}`, {
+    path: `${privateRoutesName.report.base}/${key}`,
+    title: `Báo cáo · ${label}`,
+    subtitle: "",
+  }])),
   login: {
     path: publicRoutesName.login,
     title: "Đăng nhập",
@@ -149,6 +174,11 @@ export const routeTitleMap: RouteTitleMap = {
     title: "Hóa đơn",
     subtitle: "Danh sách hóa đơn bán hàng",
   },
+  salePacking: {
+    path: privateRoutesName.salePacking,
+    title: "Soạn hàng",
+    subtitle: "Soạn hàng cho đơn bán",
+  },
   saleReturn: {
     path: privateRoutesName.saleReturn,
     title: "Trả hàng",
@@ -161,7 +191,7 @@ export const routeTitleMap: RouteTitleMap = {
   },
   storeTransfer: {
     path: privateRoutesName.storeTransfer,
-    title: "Chuyển kho",
+    title: "Chuyển hàng",
     subtitle: "Theo dõi hàng hóa chuyển giữa các kho",
   },
   inventoryAdjustment: {
@@ -199,6 +229,16 @@ export const routeTitleMap: RouteTitleMap = {
     title: "Thu chi",
     subtitle: "Quản lý các khoản thu và chi",
   },
+  transferNote: {
+    path: privateRoutesName.transferNote,
+    title: "Ghi chú chuyển khoản",
+    subtitle: "Theo dõi các khoản chuyển khoản cần đối soát",
+  },
+  dailyReport: {
+    path: privateRoutesName.dailyReport,
+    title: "Báo cáo hằng ngày",
+    subtitle: "Tổng hợp hoạt động và dòng tiền trong ngày",
+  },
   fund: {
     path: privateRoutesName.fund,
     title: "Quỹ thanh toán",
@@ -223,6 +263,11 @@ export const routeTitleMap: RouteTitleMap = {
     path: privateRoutesName.vatAdjustment,
     title: "Điều chỉnh VAT",
     subtitle: "Điều chỉnh số dư VAT",
+  },
+  analysis: {
+    path: privateRoutesName.analysis.base,
+    title: "Phân tích",
+    subtitle: "Phân tích dữ liệu hoạt động kinh doanh",
   },
   profile: {
     path: privateRoutesName.profile,

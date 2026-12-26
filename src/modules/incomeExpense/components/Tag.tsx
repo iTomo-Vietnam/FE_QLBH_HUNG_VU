@@ -9,7 +9,7 @@ import { tagSizeStyleMap, tagStyle } from "@/shared/constants/ui";
 import { TagStyleValue, TagVariant } from "@/shared/interfaces/common";
 
 const typeMap: Record<IncomeExpenseType, TagStyleValue> = {
-  [IncomeExpenseType.INCOME]: tagStyle("green"),
+  [IncomeExpenseType.INCOME]: tagStyle("blue"),
   [IncomeExpenseType.EXPENSE]: tagStyle("red"),
 };
 

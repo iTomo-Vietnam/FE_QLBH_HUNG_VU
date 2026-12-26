@@ -56,7 +56,12 @@ export function usePurchaseHandlers({
       okText: "Xóa",
       okButtonProps: { danger: true },
       cancelText: "Hủy",
-      onOk: () => remove(data.id),
+      onOk: () => remove(data.id, {
+        onSuccess: () => {
+          setOpenDetail?.(false);
+          setRowData(undefined);
+        },
+      }),
     }));
   } : undefined;
 
@@ -69,7 +74,7 @@ export function usePurchaseHandlers({
       okText: "Hủy phiếu",
       okButtonProps: { danger: true },
       cancelText: "Đóng",
-      onOk: () => cancel(data.id),
+      onOk: () => cancel(data.id).then(() => handleOpenDetail(data)),
     }));
   } : undefined;
 
@@ -81,7 +86,7 @@ export function usePurchaseHandlers({
       content: `Xác nhận ${isPurchaseReturn ? "trả hàng" : "nhập kho"} phiếu ${data.code}? Sau khi hoàn thành phiếu sẽ không thể sửa dòng hàng.`,
       okText: isPurchaseReturn ? "Hoàn thành" : "Nhập kho",
       cancelText: "Đóng",
-      onOk: () => complete(data.id),
+      onOk: () => complete(data.id).then(() => handleOpenDetail(data)),
     }));
   } : undefined;
 

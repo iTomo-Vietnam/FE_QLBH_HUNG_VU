@@ -299,7 +299,7 @@ export const AddUpdatePurchaseModal: React.FC<Props> = ({
                 <ChevronRightIcon className="w-4 h-4" />
               </Button>
               <div
-                className={`${showInfo ? "w-[520px]" : "w-0"} relative  h-full shrink-0 overflow-hidden rounded-md border border-gray-200 bg-white transition-all`}
+                className={`${showInfo ? "w-[clamp(360px,24vw,420px)]" : "w-0"} relative  h-full shrink-0 overflow-hidden rounded-md border border-gray-200 bg-white transition-all`}
               >
                 {showInfo && (
                   <div className="h-full overflow-y-auto overflow-x-hidden">

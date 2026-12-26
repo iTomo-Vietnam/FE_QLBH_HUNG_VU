@@ -1,3 +1,4 @@
+import { ReportPage } from "@/modules/reports/ReportPage";
 import React from "react";
 import { desktopPage } from "./shared/pages/Private";
 import { publicPage } from "./shared/pages/Public";
@@ -9,8 +10,11 @@ export const publicRoutes = [
 ];
 export const privateRoutes: { path: string; component: React.FC }[] = [
   { path: privateRoutesName.dashboard, component: desktopPage.DashboardPage },
+  { path: privateRoutesName.analysis.base, component: desktopPage.AnalysisPage },
+  { path: `${privateRoutesName.report.base}/:section`, component: ReportPage },
   { path: privateRoutesName.pos, component: desktopPage.PosPage },
   { path: privateRoutesName.sale, component: desktopPage.SalePage },
+  { path: privateRoutesName.salePacking, component: desktopPage.SalePackingPage },
   { path: privateRoutesName.saleReturn, component: desktopPage.SaleReturnPage },
   { path: privateRoutesName.product, component: desktopPage.ProductPage },
   { path: privateRoutesName.storeTransfer, component: desktopPage.StoreTransferPage },
@@ -21,6 +25,8 @@ export const privateRoutes: { path: string; component: React.FC }[] = [
   { path: privateRoutesName.purchaseReturn, component: desktopPage.PurchaseReturnPage },
   { path: privateRoutesName.customer, component: desktopPage.CustomerPage },
   { path: privateRoutesName.incomeExpense, component: desktopPage.IncomeExpensePage },
+  { path: privateRoutesName.transferNote, component: desktopPage.TransferNotePage },
+  { path: privateRoutesName.dailyReport, component: desktopPage.DailyReportPage },
   { path: privateRoutesName.fund, component: desktopPage.FundPage },
   { path: privateRoutesName.fundAdjustment, component: desktopPage.FundAdjustmentPage },
   { path: privateRoutesName.fundTransfer, component: desktopPage.FundTransferPage },

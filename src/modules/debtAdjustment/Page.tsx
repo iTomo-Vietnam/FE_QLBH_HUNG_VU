@@ -1,23 +1,25 @@
+import type { DebtAdjustmentFilterItem } from "./components/Filter";
 import React from "react";
-import { App, Button } from "antd";
+import { Button, Modal, Select, Table } from "antd";
 import { DateRangeFilter, Panel, SearchInput } from "@/shared/components";
 import { ButtonFilter } from "@/shared/components/filters";
 import { usePageState } from "@/shared/hooks/usePageState";
-import { checkSelection } from "@/shared/utils/common.util";
+import { formatMoney } from "@/shared/utils/number.util";
+import { CustomizeColumnButton } from "@/shared/components";
 import { DebtSide, SortOrder } from "@/shared/constants/enum";
 import { DebtAdjustment } from "./debtAdjustment.model";
 import { useDebtAdjustmentStore } from "./debtAdjustment.store";
+import { useDebtAdjustmentHandlers } from "./debtAdjustment.handlers";
 import { filterUses, rangerItems, sortItems } from "./filterItem";
 import {
   DebtAdjustmentAddUpdateModal,
   DebtAdjustmentDetailModal,
   DebtAdjustmentTable,
-  Filter as DebtAdjustmentFilter,
-  DebtAdjustmentFilterItem,
 } from "./components";
+import { useNotificationDetailNavigation } from "@/shared/hooks/useNotificationDetailNavigation";
 
 export const DebtAdjustmentPage: React.FC = () => {
-  const { modal } = App.useApp();
+  const [summaryOpen, setSummaryOpen] = React.useState(false);
   const [filterSide, setFilterSide] = React.useState<DebtSide | undefined>();
   const [partnerGroupId, setPartnerGroupId] = React.useState<string | undefined>();
   const [openSide, setOpenSide] = React.useState<DebtSide>(DebtSide.RECEIVABLE);
@@ -64,65 +66,39 @@ export const DebtAdjustmentPage: React.FC = () => {
     },
     pageAction.handleClose,
   );
-
-  const handleOpenAdd = (side: DebtSide) => {
-    setRowData(undefined);
-    setOpenSide(side);
-    setOpen(true);
-  };
-  const handleEdit = store.update
-    ? (record: DebtAdjustment) => {
-        setRowData(record);
-        setOpenSide(record.side);
-        setOpen(true);
-      }
-    : undefined;
-  const handleDetail = (record: DebtAdjustment) => {
-    setRowData(record);
-    setOpenDetail(true);
-  };
-  const handleSelectSide = (side: DebtSide) => {
-    setFilterSide(side);
-    setPartnerGroupId(undefined);
-    setPage(1);
-  };
-  const handleSelectGroup = (side: DebtSide, groupId: string) => {
-    setFilterSide(side);
-    setPartnerGroupId(groupId);
-    setPage(1);
-  };
-  const handleResetFilters = () => {
-    setFilterSide(undefined);
-    setPartnerGroupId(undefined);
-  };
-  const handleDelete = store.remove
-    ? (record: DebtAdjustment) =>
-        modal.confirm({
-          title: "Xóa phiếu điều chỉnh công nợ",
-          content: `Bạn có chắc chắn muốn xóa phiếu “${record.code}”?`,
-          okText: "Xóa",
-          okButtonProps: { danger: true },
-          cancelText: "Hủy",
-          onOk: () => store.remove?.(record.id),
-        })
-    : undefined;
+  const {
+    handleOpenAdd,
+    handleEdit,
+    handleDetail,
+    handleDelete,
+    handleSelectSide,
+    handleSelectGroup,
+    handleResetFilters,
+  } = useDebtAdjustmentHandlers({
+    update: store.update,
+    remove: store.remove,
+    getById: store.getById,
+    setOpen,
+    setOpenDetail,
+    setRowData,
+    setOpenSide,
+    setFilterSide,
+    setPartnerGroupId,
+    setPage,
+  });
+  useNotificationDetailNavigation<DebtAdjustment>(handleDetail);
 
   return (
     <div className="flex h-full w-full gap-3">
-      <div className="flex h-full w-[336px] shrink-0 flex-col">
-        <DebtAdjustmentFilter
-          summary={store.summary}
-          filterItems={store.filterItems as DebtAdjustmentFilterItem[]}
-          side={filterSide}
-          partnerGroupId={partnerGroupId}
-          onSelectSide={handleSelectSide}
-          onSelectGroup={handleSelectGroup}
-          onClear={handleResetFilters}
-        />
-      </div>
       <div className="flex min-w-0 flex-1 flex-col gap-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <SearchInput value={keyword} onSearch={pageAction.handleSearch} maxWidth={300} />
+          <div className="flex flex-wrap items-center gap-2">
+            <SearchInput value={keyword} onSearch={pageAction.handleSearch} maxWidth={300} />
+            <Button onClick={() => setSummaryOpen(true)}>
+              <span className="text-blue-600">Điều chỉnh nợ phải thu {formatMoney(store.summary?.totalReceivable ?? 0)}</span>
+              <span className="text-red-600">Điều chỉnh nợ phải trả {formatMoney(store.summary?.totalPayable ?? 0)}</span>
+            </Button>
+          </div>
           <div className="flex flex-wrap items-center gap-2">
             <DateRangeFilter
               startDate={startAt}
@@ -130,7 +106,7 @@ export const DebtAdjustmentPage: React.FC = () => {
               onRangeChange={pageAction.handleDateRangerChange}
             />
             <ButtonFilter
-              filterActive={isFilterActive}
+              filterActive={isFilterActive || Boolean(filterSide || partnerGroupId)}
               sortItems={sortItems}
               sortValue={{ sortBy, sortOrder }}
               onSortChange={pageAction.handleSortChange}
@@ -138,8 +114,31 @@ export const DebtAdjustmentPage: React.FC = () => {
               rangerValue={ranger}
               onRangerChange={pageAction.handleRangerChange}
               filterUses={filterUses}
-              onClearFilter={pageAction.resetFilter}
+              onClearFilter={() => { handleResetFilters?.(); pageAction.resetFilter(); }}
+              enumFilters={[{
+                label: "Loại công nợ",
+                items: [{ key: DebtSide.RECEIVABLE, label: "Nợ phải thu" }, { key: DebtSide.PAYABLE, label: "Nợ phải trả" }],
+                value: filterSide,
+                onChange: (value?: string) => value ? handleSelectSide?.(value as DebtSide) : handleResetFilters?.(),
+              }]}
+              filterContent={
+                <div className="p-4">
+                  <label htmlFor="debt-adjustment-group" className="mb-2 block font-medium">Nhóm đối tác</label>
+                  <Select id="debt-adjustment-group" value={partnerGroupId && filterSide ? `${filterSide}:${partnerGroupId}` : undefined}
+                    allowClear showSearch optionFilterProp="label" className="w-full" placeholder="Chọn nhóm đối tác"
+                    onChange={(value?: string) => {
+                      if (!value) { handleResetFilters?.(); return; }
+                      const [side, group] = value.split(":");
+                      handleSelectGroup?.(side as DebtSide, group);
+                    }}
+                    options={(store.filterItems as DebtAdjustmentFilterItem[]).map(item => ({
+                      value: `${item.side}:${item.partnerGroupId}`,
+                      label: `${item.side === DebtSide.RECEIVABLE ? "Phải thu" : "Phải trả"} · ${item.name}`,
+                    }))} />
+                </div>
+              }
             />
+            <CustomizeColumnButton tableKey="debt-adjustment-table" />
             {store.create && (
               <div className="flex items-center gap-2">
                 <Button
@@ -167,14 +166,7 @@ export const DebtAdjustmentPage: React.FC = () => {
             pagination={store.pagination}
             setPage={setPage}
             setSize={setSize}
-            onEdit={handleEdit}
-            onDelete={handleDelete}
             onViewDetail={handleDetail}
-            onRow={(record: any) => ({
-              onClick: () => {
-                if (!checkSelection()) handleDetail(record);
-              },
-            })}
           />
         </Panel>
       </div>
@@ -188,11 +180,21 @@ export const DebtAdjustmentPage: React.FC = () => {
         onEdit={store.update}
         onClose={() => pageAction.handleClose(false)}
       />
+      <Modal title="Thống kê điều chỉnh công nợ" open={summaryOpen} onCancel={() => setSummaryOpen(false)} footer={null}>
+        <Table<DebtAdjustmentFilterItem> rowKey={(item) => `${item.type}:${item.id}`} size="small" pagination={false}
+          dataSource={store.filterItems as DebtAdjustmentFilterItem[]}
+          columns={[
+            { title: "Nhóm đối tác", dataIndex: "name" },
+            { title: "Loại", render: (_value, item) => item.side === DebtSide.RECEIVABLE ? "Phải thu" : "Phải trả" },
+            { title: "Số tiền", dataIndex: "value", align: "right", render: (value: number) => formatMoney(value) },
+          ]} />
+      </Modal>
       <DebtAdjustmentDetailModal
         open={openDetail}
         data={rowData}
         onClose={pageAction.handleClose}
         onOpenUpdate={handleEdit}
+        onDelete={handleDelete}
       />
     </div>
   );

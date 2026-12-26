@@ -1,3 +1,4 @@
+import { CustomizeColumnButton } from "@/shared/components/table";
 import { usePageState } from "@/shared/hooks";
 import React, { useState } from "react";
 import { logActionMapping, OperationLog, targetEntityMapping } from "./operationLog.model";
@@ -5,6 +6,7 @@ import { SortOrder } from "@/shared/constants";
 import { useOperationLogStore } from "./operationLog.store";
 import { DateRangeFilter, Panel, SearchInput } from "@/shared/components";
 import { OperationLogTable } from "./components";
+import { useOperationLogHandlers } from "./operationLog.handlers";
 import LogDetailDrawer from "./components/LogDetailDrawer";
 
 export const OperationLogPage: React.FC = () => {
@@ -64,10 +66,7 @@ export const OperationLogPage: React.FC = () => {
     label,
   }));
 
-  const handleViewDetail = (log: OperationLog) => {
-    setRowData(log);
-    setOpenDetail(true);
-  };
+  const { handleViewDetail } = useOperationLogHandlers({ setOpenDetail, setRowData });
 
   return (
     <div className="flex flex-col h-full w-full max-w-6xl mx-auto gap-3">
@@ -79,6 +78,7 @@ export const OperationLogPage: React.FC = () => {
             onRangeChange={pageAction.handleDateRangerChange}
           />
           <SearchInput value={keyword} onSearch={pageAction.handleSearch} maxWidth={340} />
+          <CustomizeColumnButton tableKey="operation-log-table" />
         </div>
       </div>
 

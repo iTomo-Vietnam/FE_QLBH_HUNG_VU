@@ -5,21 +5,18 @@ import { getData, postData } from "../api/apiClient";
 import { apiEndpoint } from "../constants/apiEndpoint";
 import { ApiResponse, BaseFailurePayload } from "../interfaces/api";
 import { Notification } from "../interfaces/notification";
-import { useNavigate } from "react-router-dom";
 import { useGlobalData } from "./useGlobalData";
 import { useErrorState } from "./useErrorState";
+import { useOpenNotification } from "./useOpenNotification";
 
 const EMPTY_NOTIFICATIONS: Notification[] = [];
 
 export const useNotification = (params?: { page?: number; size?: number; keyword?: string }) => {
   const queryClient = useQueryClient();
-  const navigate = useNavigate();
   const { info, handleSetTotalUnread } = useGlobalData();
   const { errors, onError } = useErrorState();
 
-  const onClick = (item: Notification) => {
-    const type = item.type;
-  };
+  const onClick = useOpenNotification();
 
   // ===== QUERY =====
   const query = useQuery<ApiResponse<Notification[]>, BaseFailurePayload>({

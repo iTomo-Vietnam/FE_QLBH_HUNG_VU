@@ -1,18 +1,24 @@
+import { checkCanPermission } from "@/shared/utils/permission.util";
 import React, { useEffect, useState } from "react";
-import { Modal, Tabs } from "antd";
+import { Button, Modal, Tabs } from "antd";
 import { Product } from "../../product.model";
 import { DetailModalProps } from "@/shared/interfaces/common";
 import { InfoTab } from "./InfoTab";
 import { DescriptionTab } from "./DescriptionTab";
 import { StoreBranchesTab } from "./StoreBranchesTab";
 import { InventoryTransactionTab } from "./InventoryTransactionTab";
+import { checkModule } from "@/shared/utils";
+import { useGlobalData } from "@/shared/hooks";
 
 export const ProductDetailModal: React.FC<DetailModalProps<Product>> = ({
   open,
   data,
   onClose,
+  onOpenUpdate,
+  onDelete,
 }) => {
   const [activeTab, setActiveTab] = useState("info");
+  const { permissions } = useGlobalData();
 
   useEffect(() => {
     if (open) setActiveTab("info");
@@ -23,9 +29,15 @@ export const ProductDetailModal: React.FC<DetailModalProps<Product>> = ({
     { key: "info", label: "Thông tin" },
     { key: "description", label: "Mô tả & ghi chú" },
     { key: "stores", label: "Chi nhánh kinh doanh" },
-    { key: "inventory", label: "Thẻ kho" },
-    { key: "report", label: "Báo cáo" },
   ];
+
+  if (checkModule(permissions, "inventoryReport")) {
+    tabItems.push({ key: "inventory", label: "Thẻ kho" });
+  }
+
+  if (checkModule(permissions, "reports")) {
+    tabItems.push({ key: "report", label: "Báo cáo" });
+  }
   const contentMap: Record<string, React.ReactNode> = {
     info: <InfoTab data={data} />,
     description: <DescriptionTab data={data} />,
@@ -48,13 +60,23 @@ export const ProductDetailModal: React.FC<DetailModalProps<Product>> = ({
       }
       open={open}
       onCancel={onClose}
-      footer={null}
+      footer={<>
+          {onDelete && checkCanPermission(data, "delete") && (
+          <Button danger onClick={() => onDelete(data)}>Xóa</Button>
+        )}
+          {onOpenUpdate && checkCanPermission(data, "update") && (
+            <Button type="primary" onClick={() => onOpenUpdate(data)}>Chỉnh sửa</Button>
+          )}
+        </>}
       centered
       destroyOnClose
       width={1280}
+      className="fullscreen-modal"
     >
-      <div className="flex flex-col min-h-[50vh] gap-4">
-        {!hideTabs && (
+      <div className="flex flex-col h-full">
+        {hideTabs ? (
+          contentMap[tabItems[0].key]
+        ) : (
           <>
             <Tabs
               activeKey={activeTab}
@@ -62,10 +84,9 @@ export const ProductDetailModal: React.FC<DetailModalProps<Product>> = ({
               items={tabItems}
               tabBarStyle={{ marginBottom: 16 }}
             />
-            {contentMap[activeTab] || null}
+            <div>{contentMap[activeTab] || null}</div>
           </>
         )}
-        {hideTabs && contentMap[tabItems[0].key]}
       </div>
     </Modal>
   );

@@ -17,18 +17,7 @@ export const InventoryAdjustmentTable: React.FC<Props> = ({ onViewDetail, ...res
       width: 130,
       className: "code-column font-mono",
       fixed: "left",
-      render: (v: string, r: InventoryAdjustment) => (
-        <button
-          type="button"
-          className="font-mono text-blue-600 hover:underline"
-          onClick={(e) => {
-            e.stopPropagation();
-            onViewDetail?.(r);
-          }}
-        >
-          {v}
-        </button>
-      ),
+      render: (v: string) => v,
     },
     {
       title: "Ngày",

@@ -1,9 +1,10 @@
 import { createSlice, PayloadAction } from "@reduxjs/toolkit";
 import { randomId } from "@/shared/utils/common.util";
-import { Order } from "@/modules/order";
+import type { Order, SurplusMode } from "@/modules/order/order.model";
 
 export type PosOrderType = "sale" | "sale_return";
 export type PosCacheMode = "create" | "edit";
+export type PaymentMode = "cash" | "bank" | "combined";
 
 export interface CachedOrder {
   id: string;
@@ -32,9 +33,12 @@ export interface CachedOrder {
     [key: string]: unknown;
   }>;
   /** UI-only payment mode used before a bank fund is selected. */
-  paymentMode?: "cash" | "bank";
+  paymentMode?: PaymentMode;
+  /** Cách xử lý khi khách đưa thừa tiền. */
+  surplusMode?: SurplusMode;
   discountType?: "amount" | "percent";
   discountValue?: number;
+  vatMode?: "order" | "line";
   taxType?: "amount" | "percent";
   taxValue?: number;
   returnDiscountType?: "amount" | "percent";
@@ -93,6 +97,20 @@ const createNewCache = (
   const mode = payload.mode || "create";
   const order = payload.order || {};
   const { initialOrder: _initialOrder, ...orderData } = order;
+  const sourcePayments = order.incomeExpenses || [];
+  const firstIsBank = (sourcePayments[0] as any)?.fund?.type === "bank";
+  const cashPayment = firstIsBank ? sourcePayments[1] : sourcePayments[0];
+  const bankPayment = firstIsBank ? sourcePayments[0] : sourcePayments[1];
+
+  const isCombined = Number(cashPayment?.amount || 0) > 0 && Number(bankPayment?.amount || 0) > 0;
+  // Đơn đã lưu có phiếu thu lớn hơn số phải trả nghĩa là phần dư đã tính công nợ.
+  const savedDue = Number(
+    (payload.type === "sale" ? order.totalAmount : order.settlementAmount) || 0,
+  );
+  const savedPaid = sourcePayments.reduce((sum, item) => sum + Number(item.amount || 0), 0);
+  const surplusMode: SurplusMode =
+    order.surplusMode ||
+    (mode === "edit" && savedDue >= 0 && savedPaid > savedDue ? "debt" : "refund");
 
   const cache: CachedOrder = {
     ...orderData,
@@ -105,6 +123,12 @@ const createNewCache = (
     label: makeLabel(state, payload.type, mode, order.code),
     lines: order.lines || [],
     returnLines: order.returnLines || [],
+    incomeExpenses: [
+      { ...(cashPayment || {}), amount: Number(cashPayment?.amount || 0) },
+      { ...(bankPayment || {}), amount: Number(bankPayment?.amount || 0) },
+    ],
+    paymentMode: order.paymentMode || (isCombined ? "combined" : firstIsBank ? "bank" : "cash"),
+    surplusMode,
     discountType: order.discountType || "amount",
     discountValue: order.discountValue ?? 0,
     taxType: order.taxType || "percent",

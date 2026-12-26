@@ -11,6 +11,7 @@ import { useAutoResetItem } from "@/shared/hooks/useAutoResetItem";
 import { Store } from "@/shared/base/entity";
 import { collectLocationsFromStoreProducts } from "../../product.util";
 import { useGlobalData } from "@/shared/hooks/useGlobalData";
+import { usePricePermission } from "../../usePricePermission";
 
 interface StoreProductListProps {
   form: FormInstance<Product>;
@@ -19,6 +20,7 @@ interface StoreProductListProps {
 export const StoreProductList: React.FC<StoreProductListProps> = ({ form }) => {
   const storeProducts = Form.useWatch("storeProducts", form) || [];
   const { currentStore } = useGlobalData();
+  const { canCostPrice } = usePricePermission();
   const [selectedStore, setSelectedStore] = useAutoResetItem<Store>();
   const hideStores = storeProducts.map((item) => item?.store).filter(Boolean);
   const currentStoreConfigured = Boolean(
@@ -57,26 +59,26 @@ export const StoreProductList: React.FC<StoreProductListProps> = ({ form }) => {
                   {currentStoreConfigured ? "Đã cấu hình cửa hàng" : "Thêm cửa hàng hiện tại"}
                 </button>
               ) : (
-              <StoreMultipleSelect
-                value={selectedStore ? [selectedStore.id] : []}
-                prefix={<MagnifyingGlassIcon className="h-5 w-5 text-gray-400" />}
-                placeholder="Tìm chi nhánh để thêm"
-                hideOptions={hideStores}
-                onChangeData={(values) => {
-                  const store = values?.[0];
-                  if (!store || storeProducts.some((item) => item?.storeId === store.id)) {
-                    return;
-                  }
-                  setSelectedStore(store);
-                  add({
-                    storeId: store.id,
-                    store,
-                    costPrice: 0,
-                    isSelling: true,
-                    locationIds: [],
-                  });
-                }}
-              />
+                <StoreMultipleSelect
+                  value={selectedStore ? [selectedStore.id] : []}
+                  prefix={<MagnifyingGlassIcon className="h-5 w-5 text-gray-400" />}
+                  placeholder="Tìm chi nhánh để thêm"
+                  hideOptions={hideStores}
+                  onChangeData={(values) => {
+                    const store = values?.[0];
+                    if (!store || storeProducts.some((item) => item?.storeId === store.id)) {
+                      return;
+                    }
+                    setSelectedStore(store);
+                    add({
+                      storeId: store.id,
+                      store,
+                      costPrice: 0,
+                      isSelling: true,
+                      locationIds: [],
+                    });
+                  }}
+                />
               )}
             </div>
           }
@@ -110,7 +112,8 @@ export const StoreProductList: React.FC<StoreProductListProps> = ({ form }) => {
                     name={[name, "costPrice"]}
                     label={<Label title="Giá vốn" />}
                     className="mb-0 w-44"
-                    rules={[{ required: true, message: "Nhập giá vốn" }]}
+                    hidden={!canCostPrice}
+                    rules={canCostPrice ? [{ required: true, message: "Nhập giá vốn" }] : []}
                   >
                     <InputMoney notRightAlign disabled={!canEdit} />
                   </Form.Item>

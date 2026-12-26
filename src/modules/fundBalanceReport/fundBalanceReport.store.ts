@@ -1,9 +1,9 @@
-﻿import { createBaseStore } from "@/shared/base/createBaseStore";
 import { apiEndpoint } from "@/shared/constants/apiEndpoint";
-import { FundBalanceReport, fundBalanceReportQuery } from "./fundBalanceReport.model";
+import { createBaseReportStore } from "@/shared/base/createBaseReportStore";
+import { FundBalanceReport, FundBalanceReportQuery, FundMovement } from "./fundBalanceReport.model";
 
-export const useFundBalanceReportStore = createBaseStore<FundBalanceReport, fundBalanceReportQuery>({
-  key: "fundbalancereports",
+export const useFundBalanceReportStore = createBaseReportStore<FundBalanceReport, FundMovement, FundBalanceReportQuery>({
+  key: "fundBalanceReport",
   apiUrl: apiEndpoint.fundBalanceReport.base,
-  permissionModule: "fundBalanceReport",
+  permissionModule: "fundReport",
 });
